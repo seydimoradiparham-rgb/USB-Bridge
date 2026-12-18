@@ -38,16 +38,31 @@ data class InputLog(val time: String, val label: String, val detail: String)
 class MainActivity : ComponentActivity() {
     private val logs = mutableStateListOf<InputLog>()
     private var pointerCaptured by mutableStateOf(false)
-    private var lastInput by mutableStateOf("Waiting for input")\n    private var usbStatus by mutableStateOf("No USB accessory connected")\n    private var usbConnected by mutableStateOf(false)\n    private lateinit var accessoryTransport: UsbAccessoryTransport
+    private var lastInput by mutableStateOf("Waiting for input")
+    private var usbStatus by mutableStateOf("No USB accessory connected")
+    private var usbConnected by mutableStateOf(false)
+    private lateinit var accessoryTransport: UsbAccessoryTransport
     private val clock = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(9, 11, 16)
         window.navigationBarColor = android.graphics.Color.rgb(9, 11, 16)
-        accessoryTransport = UsbAccessoryTransport(this,\n            onState = { state -> runOnUiThread {\n                usbStatus = state\n                usbConnected = state.startsWith("Accessory channel opened")\n                addLog("USB", state)\n            } },\n            onMessage = { message -> runOnUiThread {\n                addLog("USB RX", message.optString("type", "message"))\n            } }\n        )\n        setContent {
+        accessoryTransport = UsbAccessoryTransport(this,
+            onState = { state -> runOnUiThread {
+                usbStatus = state
+                usbConnected = state.startsWith("Accessory channel opened")
+                addLog("USB", state)
+            } },
+            onMessage = { message -> runOnUiThread {
+                addLog("USB RX", message.optString("type", "message"))
+            } }
+        )
+        setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
-                BridgeHome(logs, pointerCaptured, lastInput, usbStatus, usbConnected,\n                    onUsbConnect = { accessoryTransport.connect() },\n                    onUsbDisconnect = { accessoryTransport.close() },
+                BridgeHome(logs, pointerCaptured, lastInput, usbStatus, usbConnected,
+                    onUsbConnect = { accessoryTransport.connect() },
+                    onUsbDisconnect = { accessoryTransport.close() },
                     onCapture = { enabled ->
                         if (enabled) {
                             window.decorView.requestFocus()
@@ -59,7 +74,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onDestroy() {\n        if (::accessoryTransport.isInitialized) accessoryTransport.close()\n        super.onDestroy()\n    }\n\n    override fun onPause() {
+    override fun onDestroy() {
+        if (::accessoryTransport.isInitialized) accessoryTransport.close()
+        super.onDestroy()
+    }
+
+    override fun onPause() {
         if (pointerCaptured) window.decorView.releasePointerCapture()
         super.onPause()
     }
