@@ -3,8 +3,9 @@
 ## Phase 0 — Feasibility
 - [x] Create repository and document goals.
 - [x] Record USB host/device and Android input constraints.
-- [ ] Verify available USB transport with the target phone.
-- [ ] Choose a transport based on measured latency and reliability.
+- [x] Select Android Open Accessory as the no-root transport candidate.
+- [ ] Verify accessory mode on the target Samsung phone.
+- [ ] Validate a Windows USB backend/driver.
 
 ## Phase 1 — Input diagnostics
 - [x] Windows connection/status dashboard prototype.
@@ -19,16 +20,18 @@
 - [x] Typed, sequenced input event model.
 - [x] Versioned protocol envelope encoder.
 - [x] Bounded length-prefixed JSON framing.
-- [x] Per-game profile model and JSON persistence.
-- [ ] Profile editor and profile selection UI.
-- [ ] USB transport and device discovery.
-- [ ] Streaming, reconnect, timeout, and error handling.
+- [x] Bidirectional stream transport abstraction.
+- [x] Per-game profile model, settings UI, and JSON persistence.
+- [ ] Connect the Windows capture pipeline to the transport session.
 
-## Phase 3 — Android receiver
-- [ ] Implement and validate Android accessory-mode handshake.
-- [ ] Receive and validate protocol frames.
-- [ ] Add connection state, diagnostics, and disconnect handling.
-- [ ] Verify which input behavior Android exposes to the app.
+## Phase 3 — USB and Android receiver
+- [x] Implement AOA control-request sequence behind a USB backend interface.
+- [x] Android accessory receiver and manual scan/connect UI.
+- [x] Android accessory attach intent registration.
+- [ ] Implement Windows USB control-transfer backend and device discovery.
+- [ ] Handle accessory-mode re-enumeration and bulk endpoint opening.
+- [ ] Exchange and validate protocol frames end-to-end.
+- [ ] Add robust reconnect, timeout, and error recovery.
 
 ## Phase 4 — Compatibility
 - [ ] Test Samsung DeX separately.
