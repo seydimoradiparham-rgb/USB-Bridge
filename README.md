@@ -1,13 +1,12 @@
 # USB Bridge
 
-A Windows + Android companion project for using a PC keyboard and mouse with Android devices over USB, with a focus on low-latency input and future Samsung DeX support.
+A Windows + Android accessory project for using a PC keyboard and mouse with Android devices over USB, with a focus on low-latency input and future Samsung DeX support.
 
 ## Goals
 
-- Windows desktop companion for input capture, connection status, and game profiles.
-- Android companion app for USB accessory reception and diagnostics.
-- Keyboard mapping and mouse configuration profiles.
-- USB transport with diagnostics and safe disconnect handling.\n- Windows USB scan, AOA negotiation, accessory endpoint opening, and input forwarding workflow.
+- Use the Windows laptop's physical keyboard and mouse with an Android phone over a wired USB connection.
+- Support keyboard and mouse as real system input devices, not just events displayed in a companion app.
+- Keep a Windows dashboard for capture, connection status, and game profiles.
 - No root requirement.
 
 ## Current implementation
@@ -19,25 +18,35 @@ A Windows + Android companion project for using a PC keyboard and mouse with And
 - Typed, sequenced input events with monotonic timestamps.
 - Per-game profile controls for horizontal/vertical sensitivity and Y inversion.
 - Validated profile persistence under the current user's local application data.
-- Protocol v1 JSON envelope encoder, profile-aware key mapping/sensitivity, and bounded stream framing.
+- WinUSB interface enumeration, AOA negotiation, and accessory interface opening.
+- AOA HID controller with separate standard keyboard and relative-mouse descriptors.
+- Keyboard reports include modifier keys and simultaneous key state; mouse reports include buttons, relative X/Y, and wheel.
+- Captured input is sent through AOA HID control requests to Android's system input stack.
 
 ### Android companion
 
-- Dark Compose companion UI with a live remote-input test surface.\n- Received Windows mouse movement updates an on-screen cursor; mouse buttons update button state.\n- Received keyboard events update pressed-key state and a text preview (letters, digits, space, backspace, enter).\n- These actions execute only inside the companion app test surface; they are not system-wide input injection.
-- Pointer capture toggle; Escape and app pause release pointer capture.
-- USB accessory scan/connect/disconnect controls.
-- Android Open Accessory stream receiver for length-prefixed UTF-8 JSON messages.
-- Optional accessory feature declaration and attach intent filter.
+- Optional dark Compose diagnostics app.
+- Local keyboard and pointer-capture diagnostics.
+- Optional AOA accessory stream receiver for protocol testing.
+- The companion app is not required for AOA HID keyboard/mouse input delivery.
 
-### USB status — important
+## How system input works
 
-The repository now includes SetupAPI USB interface enumeration, WinUSB device/interface wrappers, bulk endpoint stream handling, the AOA control-request sequence, a Windows dashboard flow for USB scan/AOA/accessory opening, Windows input-event forwarding when a transport is active, and an Android accessory receiver with protocol hello. **Physical end-to-end USB operation is not yet verified.** The code paths now include Windows accessory transport and Android-side processing of received events in the companion app test surface, but the target phone still needs a compatible WinUSB driver binding and a successful AOA re-enumeration/accessory session. No successful physical USB session has been confirmed on the Samsung Galaxy S25 Ultra.
+The intended path is Android Open Accessory (AOA) mode with AOA HID support:
 
-## Important compatibility notes
+1. Windows negotiates AOA with the phone.
+2. The phone re-enumerates in accessory mode.
+3. Windows opens the accessory interface using WinUSB.
+4. For AOA protocol v2+, Windows registers a standard HID keyboard and a relative HID mouse.
+5. Windows converts foreground Raw Input events into standard HID reports. Android receives those reports as system input devices, rather than relying on an Android app to inject events into other apps.
 
-Android pointer capture is scoped to the app that owns focus. A companion app cannot automatically force every third-party game to accept captured mouse motion or arbitrary touch injection. Compatibility must be tested per game and device; universal Fortnite compatibility is not claimed.
+AOA HID requires protocol v2+ and a compatible WinUSB driver binding for the relevant USB interfaces. The project does not automatically replace device drivers.
 
-A normal Windows laptop USB-A port is a USB host. The no-root approach being developed uses Android Open Accessory mode, where Windows must perform the AOA control handshake, detect the phone's re-enumeration, and open the accessory bulk endpoints. A compatible Windows USB backend/driver is still required.
+## Important validation status
+
+The AOA HID implementation is now present in the repository, but **physical operation has not yet been verified on the Samsung Galaxy S25 Ultra**. In particular, the initial WinUSB binding, AOA re-enumeration, AOA HID v2 support, and actual mouse/keyboard delivery still need testing with the phone and cable.
+
+Successful CI compilation is not proof of successful hardware operation. Game compatibility and latency must also be tested on the real device; no universal Fortnite compatibility is claimed.
 
 ## Target test setup
 
@@ -49,6 +58,6 @@ A normal Windows laptop USB-A port is a USB host. The no-root approach being dev
 
 - No root access.
 - Clear, opt-in capture and transparent connection state.
-- Keep keyboard input as a first-class feature alongside mouse input.
-- Prefer documented Android APIs and predictable behavior over fragile workarounds.
-- Do not label UI mockups as working USB connectivity.
+- Keyboard is a first-class feature alongside the mouse.
+- Prefer documented USB/Android behavior over fragile workarounds.
+- Do not label mockups or untested hardware paths as finished functionality.
