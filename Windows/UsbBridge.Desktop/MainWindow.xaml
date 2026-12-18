@@ -124,7 +124,7 @@
       </Border>
     </DockPanel>
 
-    <TextBlock Grid.Row="9" Text="AOA HID KEYBOARD + MOUSE  ·  CAPTURE IS FOREGROUND-ONLY"
+    <TextBlock Grid.Row="9" Text="AOA HID KEYBOARD + MOUSE  ·  CAPTURE ACTIVE IN BACKGROUND"
                Foreground="#687083" FontSize="10" HorizontalAlignment="Center" Margin="0,16,0,0"/>
   </Grid>
 </Window>
