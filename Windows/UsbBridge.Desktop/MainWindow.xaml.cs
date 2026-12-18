@@ -96,7 +96,7 @@ public partial class MainWindow : Window
 
         CaptureStatus.Text = "● CAPTURE ACTIVE";
         CaptureStatus.Foreground = Brushes.LightGreen;
-        CaptureDescription.Text = "Listening to mouse and keyboard while capture is ON, including when this window is in the background.";
+        CaptureDescription.Text = "Background capture is active: PC keyboard input is forwarded to the phone. Stop capture before entering passwords or private text.";
         MouseStatus.Text = "Raw mouse stream active";
         KeyboardStatus.Text = "Raw keyboard stream active";
         MouseStatus.Foreground = KeyboardStatus.Foreground = Brushes.LightGreen;
