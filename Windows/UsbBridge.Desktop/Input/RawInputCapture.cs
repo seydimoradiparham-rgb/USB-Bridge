@@ -99,6 +99,11 @@ public sealed class RawInputCapture : IDisposable
                 ReportButton(flags, 0x0008, 2, "Right", false);
                 ReportButton(flags, 0x0010, 3, "Middle", true);
                 ReportButton(flags, 0x0020, 3, "Middle", false);
+                var buttonData = unchecked((ushort)Marshal.ReadInt16(data, 6));
+                if ((flags & 0x0040) != 0)
+                    Emit(new BridgeInputEvent.MouseButton(NextSequence(), NowMicros(), 4, (buttonData & 0x0001) != 0), "MOUSE X1");
+                if ((flags & 0x0080) != 0)
+                    Emit(new BridgeInputEvent.MouseButton(NextSequence(), NowMicros(), 5, (buttonData & 0x0001) != 0), "MOUSE X2");
                 if ((flags & 0x0400) != 0)
                 {
                     var wheel = Marshal.ReadInt16(data, 6);
