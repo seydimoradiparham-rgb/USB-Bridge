@@ -16,7 +16,8 @@ Last updated: 2026-12-18
 - Protocol v1 envelope encoder with saved key mapping and mouse sensitivity/inversion support.
 - Bounded length-prefixed UTF-8 JSON stream framing (64 KiB maximum frame).
 - Bidirectional stream transport session abstraction.
-- AOA 1.x control-request handshake behind an abstract USB control-transfer interface.
+- AOA 1.x control-request handshake and WinUSB control-transfer adapter.
+- SetupAPI enumeration of present USB interface paths, WinUSB interface initialization, and bulk IN/OUT stream wrapper.
 - Per-game profile model, settings UI, validation, and atomic JSON persistence.
 - Version 1 JSON Schema for input event messages.
 - AOA implementation notes and per-game compatibility test plan.
@@ -24,9 +25,9 @@ Last updated: 2026-12-18
 
 ## Not implemented yet
 
-- Concrete Windows USB control-transfer backend and device enumeration.
-- Handling Windows-side phone disconnect/re-enumeration after START_ACCESSORY.
-- Opening and managing Windows accessory bulk endpoints.
+- Tested WinUSB-compatible driver binding and device-specific USB validation.
+- Windows UI/workflow to select the initial phone, run AOA negotiation, handle re-enumeration, and select the accessory interface.
+- Wiring the discovered Windows accessory bulk stream into the input event pipeline.
 - Wiring Windows Raw Input events into the live USB transport.
 - End-to-end accessory data exchange with the target phone.
 - Translating received events into input for other Android apps or games.
@@ -37,7 +38,7 @@ Last updated: 2026-12-18
 
 - A Windows desktop build passed after the stream framing and profile-persistence layers were added.
 - An Android debug build passed after aligning Java and Kotlin to JVM 17 and replacing an unavailable Material icon.
-- Newer Android accessory integration, profile UI, and AOA handshake changes are awaiting a fresh CI result.
+- Newer Android accessory integration, profile UI, AOA/WinUSB layers, and bulk-stream code are awaiting a fresh CI result.
 - No physical USB connection or game compatibility has been verified on the Samsung Galaxy S25 Ultra.
 
 This repository remains an active development prototype, not a production-ready bridge.
