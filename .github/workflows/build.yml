@@ -1,5 +1,9 @@
 name: Build USB Bridge
 
+concurrency:
+  group: usb-bridge-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]
