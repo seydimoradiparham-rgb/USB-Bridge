@@ -1,10 +1,14 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using UsbBridge.Desktop.Input;
 using UsbBridge.Desktop.Models;
 using UsbBridge.Desktop.Profiles;
+using UsbBridge.Desktop.Protocol;
 
 namespace UsbBridge.Desktop;
 
@@ -13,14 +17,26 @@ public partial class MainWindow : Window
     private readonly RawInputCapture _capture = new();
     private readonly GameProfileStore _profileStore = new();
     private GameProfile _activeProfile = new();
+    private WinUsbDeviceSession? _usbSession;
+    private StreamInputTransport? _usbTransport;
     private int _eventCount;
+    private bool _disconnecting;
 
     public MainWindow()
     {
         InitializeComponent();
         _capture.EventReceived += OnInputEvent;
-        Closed += (_, _) => _capture.Dispose();
-        Loaded += async (_, _) => await LoadProfileAsync();
+        _capture.InputReceived += OnCapturedInput;
+        Closed += async (_, _) =>
+        {
+            _capture.Dispose();
+            await DisconnectUsbAsync();
+        };
+        Loaded += async (_, _) =>
+        {
+            await LoadProfileAsync();
+            await ScanUsbDevicesAsync();
+        };
     }
 
     private async Task LoadProfileAsync()
@@ -73,11 +89,11 @@ public partial class MainWindow : Window
         }
 
         CaptureStatus.Text = "● CAPTURE ACTIVE";
-        CaptureStatus.Foreground = System.Windows.Media.Brushes.LightGreen;
+        CaptureStatus.Foreground = Brushes.LightGreen;
         CaptureDescription.Text = "Listening to mouse and keyboard while this window is in the foreground.";
         MouseStatus.Text = "Raw mouse stream active";
         KeyboardStatus.Text = "Raw keyboard stream active";
-        MouseStatus.Foreground = KeyboardStatus.Foreground = System.Windows.Media.Brushes.LightGreen;
+        MouseStatus.Foreground = KeyboardStatus.Foreground = Brushes.LightGreen;
         StartButton.IsEnabled = false;
         StopButton.IsEnabled = true;
     }
@@ -86,12 +102,173 @@ public partial class MainWindow : Window
     {
         _capture.Stop();
         CaptureStatus.Text = "● CAPTURE OFF";
-        CaptureStatus.Foreground = System.Windows.Media.Brushes.Orange;
+        CaptureStatus.Foreground = Brushes.Orange;
         CaptureDescription.Text = "Capture stopped. No input events are being collected.";
         MouseStatus.Text = KeyboardStatus.Text = "Stopped";
-        MouseStatus.Foreground = KeyboardStatus.Foreground = System.Windows.Media.Brushes.Orange;
+        MouseStatus.Foreground = KeyboardStatus.Foreground = Brushes.Orange;
         StartButton.IsEnabled = true;
         StopButton.IsEnabled = false;
+    }
+
+    private async void ScanUsb_Click(object sender, RoutedEventArgs e) => await ScanUsbDevicesAsync();
+
+    private async Task ScanUsbDevicesAsync()
+    {
+        try
+        {
+            UsbStatus.Text = "Scanning connected USB interfaces…";
+            var devices = await Task.Run(WinUsbDeviceEnumerator.EnumeratePresentUsbInterfaces);
+            UsbDeviceList.ItemsSource = devices;
+            if (devices.Count > 0) UsbDeviceList.SelectedIndex = 0;
+            UsbStatus.Text = devices.Count == 0
+                ? "No USB interfaces found"
+                : $"{devices.Count} USB interface(s) found · select the phone interface";
+            OnInputEvent("USB scan completed · " + devices.Count + " interface(s)");
+        }
+        catch (Exception ex)
+        {
+            UsbStatus.Text = "USB scan failed · " + ex.Message;
+            OnInputEvent("USB scan error · " + ex.Message);
+        }
+    }
+
+    private async void StartAoa_Click(object sender, RoutedEventArgs e)
+    {
+        if (UsbDeviceList.SelectedItem is not UsbInterfacePath selected)
+        {
+            MessageBox.Show("Scan USB and select a device interface first.", "USB Bridge",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        try
+        {
+            UsbStatus.Text = "Opening selected interface and negotiating AOA…";
+            var result = await Task.Run(async () =>
+            {
+                using var session = WinUsbDeviceSession.Open(selected.DevicePath);
+                return await AoaHandshake.NegotiateAsync(session.ControlChannel,
+                    new AoaIdentity("USB Bridge", "USB Bridge Android Companion",
+                        "Windows keyboard and mouse bridge", "1.0", "https://github.com/seydimoradiparham-rgb/USB-Bridge",
+                        "USB-BRIDGE-001"));
+            });
+
+            UsbStatus.Text = $"AOA v{result.ProtocolVersion} accepted · phone is re-enumerating · scan again";
+            OnInputEvent($"AOA handshake accepted · protocol v{result.ProtocolVersion}");
+            MessageBox.Show("The AOA handshake completed. Android should now re-enumerate in accessory mode. Scan USB again and select VID 18D1 / PID 2D00 or 2D01.",
+                "USB Bridge", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            UsbStatus.Text = "AOA failed · " + ex.Message;
+            OnInputEvent("AOA error · " + ex.Message);
+            MessageBox.Show("Could not start Android accessory mode. The selected interface may not be bound to WinUSB.\n\n" + ex.Message,
+                "USB Bridge", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void OpenAccessory_Click(object sender, RoutedEventArgs e)
+    {
+        if (UsbDeviceList.SelectedItem is not UsbInterfacePath selected)
+        {
+            MessageBox.Show("Scan USB and select the Android accessory interface first.", "USB Bridge",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (selected.VendorId != AoaHandshake.GoogleVendorId ||
+            selected.ProductId is not (AoaHandshake.AccessoryProductId or AoaHandshake.AccessoryAdbProductId))
+        {
+            MessageBox.Show("The selected interface does not identify as an Android Open Accessory device (VID 18D1, PID 2D00 or 2D01).",
+                "USB Bridge", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            await DisconnectUsbAsync();
+            UsbStatus.Text = "Opening Android accessory bulk endpoints…";
+            _usbSession = await Task.Run(() => WinUsbDeviceSession.Open(selected.DevicePath));
+            var stream = _usbSession.OpenBulkStream();
+            _usbTransport = new StreamInputTransport(stream);
+            _usbTransport.MessageReceived += OnPhoneMessage;
+            _usbTransport.Closed += OnTransportClosed;
+            _usbTransport.Start();
+            UsbStatus.Text = $"Accessory channel open · {selected.VendorId:X4}:{selected.ProductId:X4}";
+            OnInputEvent("USB accessory channel opened · bidirectional protocol ready");
+        }
+        catch (Exception ex)
+        {
+            await DisconnectUsbAsync();
+            UsbStatus.Text = "Accessory open failed · " + ex.Message;
+            OnInputEvent("USB accessory error · " + ex.Message);
+            MessageBox.Show("Could not open the accessory interface. Confirm that its interface is bound to WinUSB and exposes bulk IN/OUT endpoints.\n\n" + ex.Message,
+                "USB Bridge", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OnCapturedInput(BridgeInputEvent inputEvent)
+    {
+        if (_usbTransport is null) return;
+        _ = SendCapturedInputAsync(inputEvent);
+    }
+
+    private async Task SendCapturedInputAsync(BridgeInputEvent inputEvent)
+    {
+        var transport = _usbTransport;
+        if (transport is null) return;
+        try
+        {
+            await transport.SendInputAsync(inputEvent, _activeProfile);
+        }
+        catch (Exception ex)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                UsbStatus.Text = "USB send failed · " + ex.Message;
+                OnInputEvent("USB TX error · " + ex.Message);
+            }));
+        }
+    }
+
+    private void OnPhoneMessage(ProtocolEnvelope envelope)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+            OnInputEvent($"PHONE RX · {envelope.Type} · seq {envelope.Sequence}")));
+    }
+
+    private void OnTransportClosed(Exception? error)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (error is not null) OnInputEvent("USB transport closed · " + error.Message);
+            if (!_disconnecting) UsbStatus.Text = "Accessory transport closed · reconnect required";
+        }));
+    }
+
+    private async Task DisconnectUsbAsync()
+    {
+        if (_disconnecting) return;
+        _disconnecting = true;
+        try
+        {
+            var transport = _usbTransport;
+            _usbTransport = null;
+            if (transport is not null)
+            {
+                transport.MessageReceived -= OnPhoneMessage;
+                transport.Closed -= OnTransportClosed;
+                try { await transport.DisposeAsync(); }
+                catch (Exception ex) { OnInputEvent("USB transport close warning · " + ex.Message); }
+            }
+
+            _usbSession?.Dispose();
+            _usbSession = null;
+        }
+        finally
+        {
+            _disconnecting = false;
+        }
     }
 
     private void OnInputEvent(string value)
