@@ -91,7 +91,7 @@
       </Grid>
     </Border>
 
-    <DockPanel Grid.Row="7" LastChildFill="True">
+    <Border Grid.Row="6" Background="{StaticResource PanelBrush}" CornerRadius="16" Padding="16" Margin="0,14,0,0">\n      <Grid>\n        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>\n        <DockPanel>\n          <TextBlock Text="USB ACCESSORY LINK" Foreground="White" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>\n          <TextBlock x:Name="UsbStatus" Text="Not connected · scan USB interfaces to begin" Foreground="#9299AA" FontSize="10" DockPanel.Dock="Right" VerticalAlignment="Center"/>\n        </DockPanel>\n        <Grid Grid.Row="1" Margin="0,12,0,0">\n          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>\n          <ComboBox x:Name="UsbDeviceList" MinHeight="34" Background="#10141D" Foreground="White" BorderBrush="#343B4B" Padding="6" DisplayMemberPath="DisplayName"/>\n          <Button Grid.Column="1" Content="SCAN USB" Margin="10,0,0,0" Click="ScanUsb_Click"/>\n          <Button Grid.Column="2" Content="START AOA" Margin="0" Background="{StaticResource AccentBrush}" Click="StartAoa_Click"/>\n          <Button Grid.Column="3" Content="OPEN ACCESSORY" Margin="10,0,0,0" Click="OpenAccessory_Click"/>\n        </Grid>\n        <TextBlock Grid.Row="2" Text="AOA may require a compatible WinUSB driver. START AOA can make the phone disconnect and re-enumerate; scan again afterward." Foreground="#9299AA" FontSize="10" TextWrapping="Wrap" Margin="0,9,0,0"/>\n      </Grid>\n    </Border>\n\n    <DockPanel Grid.Row="8" LastChildFill="True">
       <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
         <TextBlock Text="LIVE EVENT LOG" Foreground="White" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
         <TextBlock x:Name="EventCount" Text="  0 EVENTS" Foreground="#9299AA" FontSize="10" VerticalAlignment="Center" Margin="10,0,0,0"/>
@@ -105,7 +105,7 @@
       </Border>
     </DockPanel>
 
-    <TextBlock Grid.Row="8" Text="USB ACCESSORY TRANSPORT NOT CONNECTED  ·  INPUT CAPTURE IS LOCAL TO THIS WINDOW"
+    <TextBlock Grid.Row="9" Text="USB ACCESSORY TRANSPORT  ·  CAPTURE IS FOREGROUND-ONLY"
                Foreground="#687083" FontSize="10" HorizontalAlignment="Center" Margin="0,16,0,0"/>
   </Grid>
 </Window>
