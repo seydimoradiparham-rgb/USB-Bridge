@@ -20,6 +20,8 @@ public partial class MainWindow : Window
     private readonly RawInputCapture _capture = new();
     private readonly GameProfileStore _profileStore = new();
     private GameProfile _activeProfile = new();
+    private GameProfile _standardProfile = new();
+    private bool _isDexMode;
     private WinUsbDeviceSession? _usbSession;
     private StreamInputTransport? _usbTransport;
     private AoaHidController? _aoaHid;
@@ -51,6 +53,7 @@ public partial class MainWindow : Window
         {
             var profiles = await _profileStore.LoadAsync();
             _activeProfile = profiles[0];
+            _standardProfile = _activeProfile;
             ProfileName.Text = _activeProfile.Name;
             SensitivityX.Value = _activeProfile.MouseSensitivityX;
             SensitivityY.Value = _activeProfile.MouseSensitivityY;
@@ -74,13 +77,49 @@ public partial class MainWindow : Window
                 MouseSensitivityY = SensitivityY.Value,
                 InvertMouseY = InvertY.IsChecked == true
             };
-            await _profileStore.SaveAsync(new[] { _activeProfile });
+            if (!_isDexMode) _standardProfile = _activeProfile;
+            await _profileStore.SaveAsync(new[] { _standardProfile });
             CaptureDescription.Text = $"Profile saved · {_activeProfile.Name}";
         }
         catch (Exception ex)
         {
             MessageBox.Show($"Could not save profile: {ex.Message}", "USB Bridge",
                 MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void DexMode_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+
+        _isDexMode = DexModeToggle.IsChecked == true;
+        if (_isDexMode)
+        {
+            // DeX is a Samsung display environment, not a separate USB protocol.
+            // Keep the same system HID transport and apply an independent desktop pointer profile.
+            _activeProfile = _activeProfile with
+            {
+                Name = "Samsung DeX",
+                MouseSensitivityX = 1.0,
+                MouseSensitivityY = 1.0,
+                InvertMouseY = false
+            };
+            ProfileName.Text = "Samsung DeX";
+            SensitivityX.Value = 1.0;
+            SensitivityY.Value = 1.0;
+            InvertY.IsChecked = false;
+            DexModeDescription.Text = "On · Desktop pointer preset active. Connect DeX on the phone separately; USB HID stays the same.";
+            OnInputEvent("Samsung DeX profile enabled · standard AOA HID connection unchanged");
+        }
+        else
+        {
+            _activeProfile = _standardProfile;
+            ProfileName.Text = _standardProfile.Name;
+            SensitivityX.Value = _standardProfile.MouseSensitivityX;
+            SensitivityY.Value = _standardProfile.MouseSensitivityY;
+            InvertY.IsChecked = _standardProfile.InvertMouseY;
+            DexModeDescription.Text = "Off · Standard Android input mode remains independent of DeX.";
+            OnInputEvent("Samsung DeX profile disabled · restored standard Android profile");
         }
     }
 
