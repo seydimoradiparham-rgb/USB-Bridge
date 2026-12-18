@@ -69,7 +69,7 @@
       </Border>
     </Grid>
 
-    <DockPanel Grid.Row="6" LastChildFill="True">
+    <Border Grid.Row="5" Background="{StaticResource PanelBrush}" CornerRadius="16" Padding="16">\n      <Grid>\n        <Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>\n        <StackPanel VerticalAlignment="Center">\n          <TextBlock Text="GAME PROFILE" Foreground="White" FontWeight="Bold" FontSize="12"/>\n          <TextBox x:Name="ProfileName" Text="Default" Width="180" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="8,5" Background="#10141D" Foreground="White" BorderBrush="#343B4B"/>\n        </StackPanel>\n        <StackPanel Grid.Column="1" Margin="16,0,10,0" VerticalAlignment="Center">\n          <TextBlock Text="MOUSE SENSITIVITY X" Foreground="#9299AA" FontSize="10"/>\n          <Slider x:Name="SensitivityX" Minimum="0.05" Maximum="5" Value="1" TickFrequency="0.05" Margin="0,6,0,0"/>\n        </StackPanel>\n        <StackPanel Grid.Column="2" Margin="10,0,10,0" VerticalAlignment="Center">\n          <TextBlock Text="MOUSE SENSITIVITY Y" Foreground="#9299AA" FontSize="10"/>\n          <Slider x:Name="SensitivityY" Minimum="0.05" Maximum="5" Value="1" TickFrequency="0.05" Margin="0,6,0,0"/>\n          <CheckBox x:Name="InvertY" Content="Invert vertical axis" Foreground="#C9D2E3" FontSize="10" Margin="0,4,0,0"/>\n        </StackPanel>\n        <Button Grid.Column="3" Content="SAVE PROFILE" Background="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="8,0,0,0" Click="SaveProfile_Click"/>\n      </Grid>\n    </Border>\n\n    <DockPanel Grid.Row="7" LastChildFill="True">
       <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
         <TextBlock Text="LIVE EVENT LOG" Foreground="White" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
         <TextBlock x:Name="EventCount" Text="  0 EVENTS" Foreground="#9299AA" FontSize="10" VerticalAlignment="Center" Margin="10,0,0,0"/>
@@ -82,7 +82,7 @@
                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
       </Border>
     </DockPanel>
-    <TextBlock Grid.Row="7" Text="USB ACCESSORY TRANSPORT NOT CONNECTED  ·  INPUT CAPTURE IS LOCAL TO THIS WINDOW"
+    <TextBlock Grid.Row="8" Text="USB ACCESSORY TRANSPORT NOT CONNECTED  ·  INPUT CAPTURE IS LOCAL TO THIS WINDOW"
                Foreground="#687083" FontSize="10" HorizontalAlignment="Center" Margin="0,16,0,0"/>
   </Grid>
 </Window>
