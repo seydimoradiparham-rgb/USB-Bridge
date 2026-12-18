@@ -5,7 +5,10 @@ using System.Text.RegularExpressions;
 
 namespace UsbBridge.Desktop.Protocol;
 
-public sealed record UsbInterfacePath(string DevicePath, ushort? VendorId, ushort? ProductId);
+public sealed record UsbInterfacePath(string DevicePath, ushort? VendorId, ushort? ProductId)
+{
+    public string DisplayName => $"VID:{(VendorId?.ToString("X4") ?? "????")}  PID:{(ProductId?.ToString("X4") ?? "????")}  ·  {DevicePath}";
+}
 
 /// <summary>
 /// Enumerates present USB device interface paths. A returned path is not proof
