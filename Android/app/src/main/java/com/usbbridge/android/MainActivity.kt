@@ -148,7 +148,7 @@ class MainActivity : ComponentActivity() {
                 remoteCursorY = (remoteCursorY + payload.optDouble("deltaY", 0.0).toFloat() / 1400f).coerceIn(0.02f, 0.98f)
             }
             "mouse_button" -> {
-                val bit = when (payload.optInt("button")) { 1 -> 1; 2 -> 4; 3 -> 2; else -> 0 }
+                val bit = when (payload.optInt("button")) { 1 -> 1; 2 -> 2; 3 -> 4; else -> 0 }
                 remoteMouseButtons = if (payload.optBoolean("isDown")) remoteMouseButtons or bit else remoteMouseButtons and bit.inv()
             }
             "key" -> {
