@@ -43,6 +43,11 @@ class MainActivity : ComponentActivity() {
     private var lastInput by mutableStateOf("Waiting for input")
     private var usbStatus by mutableStateOf("No USB accessory connected")
     private var usbConnected by mutableStateOf(false)
+    private var remoteCursorX by mutableStateOf(0.5f)
+    private var remoteCursorY by mutableStateOf(0.5f)
+    private var remoteTypedText by mutableStateOf("")
+    private val remotePressedKeys = mutableStateListOf<String>()
+    private var remoteMouseButtons by mutableStateOf(0)
     private lateinit var accessoryTransport: UsbAccessoryTransport
     private val clock = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
 
@@ -57,12 +62,13 @@ class MainActivity : ComponentActivity() {
                 addLog("USB", state)
             } },
             onMessage = { message -> runOnUiThread {
+                applyRemoteInput(message)
                 addLog("USB RX", describeIncomingMessage(message))
             } }
         )
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
-                BridgeHome(logs, pointerCaptured, lastInput, usbStatus, usbConnected,
+                BridgeHome(logs, pointerCaptured, lastInput, usbStatus, usbConnected,\n                    remoteCursorX, remoteCursorY, remoteTypedText, remotePressedKeys.toList(), remoteMouseButtons,
                     onUsbConnect = { accessoryTransport.connect() },
                     onUsbDisconnect = { accessoryTransport.close() },
                     onCapture = { enabled ->
@@ -129,6 +135,42 @@ class MainActivity : ComponentActivity() {
         return super.dispatchGenericMotionEvent(event)
     }
 
+
+    /**
+     * Executes received input inside this companion app's own test surface.
+     * Android does not permit a normal app to inject arbitrary input into other apps.
+     */
+    private fun applyRemoteInput(message: org.json.JSONObject) {
+        val payload = message.optJSONObject("payload") ?: org.json.JSONObject()
+        when (message.optString("type")) {
+            "mouse_move" -> {
+                remoteCursorX = (remoteCursorX + payload.optDouble("deltaX", 0.0).toFloat() / 900f).coerceIn(0.02f, 0.98f)
+                remoteCursorY = (remoteCursorY + payload.optDouble("deltaY", 0.0).toFloat() / 1400f).coerceIn(0.02f, 0.98f)
+            }
+            "mouse_button" -> {
+                val bit = when (payload.optInt("button")) { 1 -> 1; 2 -> 4; 3 -> 2; else -> 0 }
+                remoteMouseButtons = if (payload.optBoolean("isDown")) remoteMouseButtons or bit else remoteMouseButtons and bit.inv()
+            }
+            "key" -> {
+                val key = payload.optString("key", "UNKNOWN")
+                val down = payload.optBoolean("isDown")
+                if (down) {
+                    if (!remotePressedKeys.contains(key)) remotePressedKeys.add(key)
+                    when {
+                        key.length == 1 && key[0].isLetterOrDigit() -> if (remoteTypedText.length < 500) remoteTypedText += key
+                        key == "SPACE" -> if (remoteTypedText.length < 500) remoteTypedText += " "
+                        key == "BACKSPACE" -> if (remoteTypedText.isNotEmpty()) remoteTypedText = remoteTypedText.dropLast(1)
+                        key == "ENTER" -> if (remoteTypedText.length < 500) remoteTypedText += "\n"
+                    }
+                } else remotePressedKeys.remove(key)
+            }
+            "release_all" -> {
+                remotePressedKeys.clear()
+                remoteMouseButtons = 0
+            }
+        }
+    }
+
     private fun describeIncomingMessage(message: org.json.JSONObject): String {
         val type = message.optString("type", "message")
         val payload = message.optJSONObject("payload") ?: org.json.JSONObject()
@@ -152,7 +194,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun BridgeHome(logs: List<InputLog>, pointerCaptured: Boolean, lastInput: String, usbStatus: String, usbConnected: Boolean, onUsbConnect: () -> Unit, onUsbDisconnect: () -> Unit, onCapture: (Boolean) -> Unit, onClear: () -> Unit) {
+private fun BridgeHome(logs: List<InputLog>, pointerCaptured: Boolean, lastInput: String, usbStatus: String, usbConnected: Boolean, remoteCursorX: Float, remoteCursorY: Float, remoteTypedText: String, remotePressedKeys: List<String>, remoteMouseButtons: Int, onUsbConnect: () -> Unit, onUsbDisconnect: () -> Unit, onCapture: (Boolean) -> Unit, onClear: () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = Bg) {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
