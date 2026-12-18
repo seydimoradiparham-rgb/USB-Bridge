@@ -104,6 +104,7 @@ class UsbAccessoryTransport(
 
     private fun readLoop() {
         val stream = input ?: return
+        var terminalState: String? = null
         try {
             val header = ByteArray(4)
             while (descriptor != null) {
@@ -116,11 +117,14 @@ class UsbAccessoryTransport(
                 onMessage(json)
             }
         } catch (_: EOFException) {
-            if (descriptor != null) onState("Accessory stream ended")
+            if (descriptor != null) terminalState = "Accessory stream ended"
         } catch (error: IOException) {
-            if (descriptor != null) onState("Accessory read failed · " + (error.message ?: "I/O error"))
+            if (descriptor != null) terminalState = "Accessory read failed · " + (error.message ?: "I/O error")
         } catch (error: Exception) {
-            onState("Invalid accessory message · " + (error.message ?: "parse error"))
+            if (descriptor != null) terminalState = "Invalid accessory message · " + (error.message ?: "parse error")
+        } finally {
+            if (descriptor != null) close()
+            terminalState?.let(onState)
         }
     }
 
