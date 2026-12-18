@@ -4,6 +4,7 @@ import android.content.Context
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import org.json.JSONObject
 import java.io.Closeable
 import java.io.EOFException
@@ -15,6 +16,7 @@ import java.nio.ByteOrder
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Android Open Accessory data channel.
@@ -34,6 +36,7 @@ class UsbAccessoryTransport(
 
     private val usbManager = context.applicationContext.getSystemService(Context.USB_SERVICE) as UsbManager
     private val writeLock = Any()
+    private val sequence = AtomicLong(0)
 
     @Volatile private var descriptor: ParcelFileDescriptor? = null
     @Volatile private var input: FileInputStream? = null
@@ -67,6 +70,12 @@ class UsbAccessoryTransport(
             }
             onState("Accessory channel opened · " + (accessory.model ?: "USB accessory"))
             reader?.execute { readLoop() }
+            send(JSONObject()
+                .put("version", 1)
+                .put("type", "hello")
+                .put("sequence", sequence.incrementAndGet())
+                .put("timestampMicros", SystemClock.elapsedRealtimeNanos() / 1_000L)
+                .put("payload", JSONObject().put("platform", "android").put("transport", "aoa")))
             return true
         } catch (error: Exception) {
             try { pfd.close() } catch (_: IOException) { }
@@ -114,6 +123,11 @@ class UsbAccessoryTransport(
                 val payload = ByteArray(length)
                 readFully(stream, payload)
                 val json = JSONObject(String(payload, StandardCharsets.UTF_8))
+                if (json.optInt("version", -1) != 1) throw IOException("Unsupported protocol version")
+                if (json.optString("type").isBlank()) throw IOException("Protocol message type is missing")
+                if (!json.has("sequence") || !json.has("timestampMicros") || !json.has("payload")) {
+                    throw IOException("Protocol envelope is incomplete")
+                }
                 onMessage(json)
             }
         } catch (_: EOFException) {
