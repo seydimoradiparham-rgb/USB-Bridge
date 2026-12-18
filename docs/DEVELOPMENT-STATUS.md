@@ -4,27 +4,34 @@ Last updated: 2026-12-18
 
 ## Implemented in repository
 
-- Android Compose diagnostic screen with dark gaming visual design.
+- Android Compose diagnostic screen with a dark gaming-oriented visual design.
 - Android key down/up event log while the app is focused.
-- Android pointer-capture toggle and relative mouse diagnostic handling.
-- Escape releases pointer capture.
-- Bounded in-memory event history and clear action.
-- WPF desktop UI prototype.
-- Typed C# input event and game profile models.
+- Android pointer-capture toggle, relative mouse diagnostics, and Escape release.
+- Bounded in-memory Android event history and clear action.
+- Windows WPF diagnostics dashboard with explicit Start/Stop Capture controls.
+- Foreground-only Windows Raw Input capture for keyboard, relative mouse movement, buttons, and wheel.
+- Typed, sequenced Windows input events with monotonic microsecond timestamps.
+- Release-all event emitted when capture stops.
+- Protocol v1 envelope encoder for typed input events.
+- Bounded length-prefixed UTF-8 JSON stream framing (64 KiB maximum frame).
+- Per-game profile model and validated atomic JSON profile persistence.
 - Version 1 JSON Schema for input event messages.
 - USB transport investigation notes and per-game compatibility test plan.
-- GitHub Actions workflow intended to build Android and Windows projects.
+- GitHub Actions workflow for Android and Windows builds.
 
 ## Not implemented yet
 
-- Windows global/raw input capture.
 - Windows-to-Android USB transport.
-- AOA handshake and accessory-mode data exchange.
-- Streaming/replay of keyboard and mouse events.
-- Android input translation for other applications.
-- Game-specific compatibility.
+- Android Open Accessory handshake and accessory-mode data exchange.
+- Streaming encoded events over a live USB connection.
+- Receiving and interpreting bridge events in the Android app.
+- Translation of events into input for other Android apps or games.
+- Game-specific compatibility and latency measurements.
+- Profile editor UI and profile selection controls.
 - Signed installers or release APK/EXE.
 
 ## Validation status
 
-The repository changes have been committed, but a successful CI build has not yet been observed. Treat the current Android and Windows projects as development prototypes, not production-ready applications.
+The Windows build passed before the latest protocol and profile additions. The Android build previously failed because Java and Kotlin JVM targets differed; both are now configured for JVM 17 and a fresh CI run is pending. The newest changes must pass CI before being considered build-verified. No USB connection or game compatibility has been verified on the target Samsung phone yet.
+
+This repository is an active development prototype, not a production-ready bridge.
