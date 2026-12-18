@@ -68,7 +68,8 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
-                BridgeHome(logs, pointerCaptured, lastInput, usbStatus, usbConnected,\n                    remoteCursorX, remoteCursorY, remoteTypedText, remotePressedKeys.toList(), remoteMouseButtons,
+                BridgeHome(logs, pointerCaptured, lastInput, usbStatus, usbConnected,
+                    remoteCursorX, remoteCursorY, remoteTypedText, remotePressedKeys.toList(), remoteMouseButtons,
                     onUsbConnect = { accessoryTransport.connect() },
                     onUsbDisconnect = { accessoryTransport.close() },
                     onCapture = { enabled ->
