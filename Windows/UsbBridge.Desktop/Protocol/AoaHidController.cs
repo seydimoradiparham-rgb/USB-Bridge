@@ -22,13 +22,17 @@ public sealed class AoaHidController : IAsyncDisposable
     private const ushort MouseId = 2;
     private const int DescriptorChunkSize = 64;
 
+    // Standard boot-compatible 6-key rollover keyboard report. This avoids
+    // malformed fractional-byte NKRO report sizes on Android HID parsers.
     private static readonly byte[] KeyboardDescriptor =
     {
-        0x05,0x01,0x09,0x06,0xA1,0x01,0x05,0x07,0x19,0xE0,0x29,0xE7,
-        0x15,0x00,0x25,0x01,0x75,0x01,0x95,0x08,0x81,0x02,
-        0x75,0x08,0x95,0x01,0x81,0x01,
-        0x19,0x04,0x29,0xE7,0x15,0x00,0x25,0x01,0x75,0x01,
-        0x96,0xE4,0x00,0x81,0x02,0xC0
+        0x05,0x01,0x09,0x06,0xA1,0x01,0x05,0x07,
+        0x19,0xE0,0x29,0xE7,0x15,0x00,0x25,0x01,
+        0x75,0x01,0x95,0x08,0x81,0x02,
+        0x95,0x01,0x75,0x08,0x81,0x01,
+        0x95,0x06,0x75,0x08,0x15,0x00,0x25,0x65,
+        0x05,0x07,0x19,0x00,0x29,0x65,0x81,0x00,
+        0xC0
     };
 
     private static readonly byte[] MouseDescriptor =
@@ -183,15 +187,18 @@ public sealed class AoaHidController : IAsyncDisposable
 
     private byte[] BuildKeyboardReport()
     {
-        // NKRO bitmap: modifier byte + reserved byte + usages 0x04..0xE7.
-        var report = new byte[31];
+        // USB boot keyboard format: modifiers, reserved byte, six key usages.
+        var report = new byte[8];
         report[0] = _modifiers;
-        foreach (var usage in _pressedKeys)
+        if (_pressedKeys.Count > 6)
         {
-            if (usage < 0x04 || usage > 0xE7) continue;
-            var bit = usage - 0x04;
-            report[2 + bit / 8] |= (byte)(1 << (bit % 8));
+            Array.Fill(report, (byte)0x01, 2, 6); // HID ErrorRollOver
+            return report;
         }
+
+        var index = 2;
+        foreach (var usage in _pressedKeys.OrderBy(x => x))
+            report[index++] = usage;
         return report;
     }
 
