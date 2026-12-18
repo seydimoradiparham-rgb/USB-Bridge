@@ -6,8 +6,8 @@ using UsbBridge.Desktop.Models;
 namespace UsbBridge.Desktop.Input;
 
 /// <summary>
-/// Foreground-only Raw Input capture. It does not install global hooks and
-/// receives events only while this app owns the foreground window.
+/// Explicitly enabled Raw Input capture. It does not install global hooks;
+/// INPUTSINK delivers keyboard and mouse reports while this app is in background.
 /// </summary>
 public sealed class RawInputCapture : IDisposable
 {
@@ -45,7 +45,7 @@ public sealed class RawInputCapture : IDisposable
 
         _source.AddHook(WindowHook);
         _running = true;
-        EventReceived?.Invoke("Capture started · foreground only");
+        EventReceived?.Invoke("Capture started · background input sink active");
         return true;
     }
 
