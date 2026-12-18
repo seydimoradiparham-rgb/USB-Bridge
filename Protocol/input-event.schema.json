@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/seydimoradiparham-rgb/USB-Bridge/blob/main/Protocol/input-event.schema.json",
+  "title": "USB Bridge input event",
+  "description": "Versioned JSON representation used for protocol development and diagnostics. Production transport may use a compact binary encoding with the same fields.",
+  "type": "object",
+  "required": ["version", "sequence", "type"],
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "type": {
+      "type": "string",
+      "enum": ["hello", "ping", "pong", "key", "mouse_move", "mouse_button", "mouse_wheel", "release_all", "error"]
+    },
+    "timestampMicros": { "type": "integer", "minimum": 0 },
+    "key": {
+      "type": "object",
+      "required": ["code", "down"],
+      "properties": {
+        "code": { "type": "integer", "minimum": 0, "maximum": 65535 },
+        "down": { "type": "boolean" },
+        "modifiers": { "type": "integer", "minimum": 0, "maximum": 255 }
+      },
+      "additionalProperties": false
+    },
+    "motion": {
+      "type": "object",
+      "required": ["dx", "dy"],
+      "properties": {
+        "dx": { "type": "number" },
+        "dy": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "button": {
+      "type": "object",
+      "required": ["button", "down"],
+      "properties": {
+        "button": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "down": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "wheel": { "type": "number" },
+    "message": { "type": "string", "maxLength": 256 }
+  },
+  "additionalProperties": false
+}
