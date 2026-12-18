@@ -4,30 +4,40 @@ A Windows + Android companion project for using a PC keyboard and mouse with And
 
 ## Goals
 
-- Windows desktop companion for connection status, input configuration, and game profiles.
-- Android companion app for receiving and translating supported input events.
+- Windows desktop companion for input capture, connection status, and game profiles.
+- Android companion app for USB accessory reception and diagnostics.
 - Keyboard mapping and mouse configuration profiles.
 - USB transport with diagnostics and safe disconnect handling.
 - No root requirement.
 
 ## Current implementation
 
-The Android app now contains a first **local input diagnostics** screen:
+### Windows desktop
 
-- Dark gaming-oriented Compose UI.
-- Live key down/up event log while the app has focus.
-- Pointer capture toggle using Android's documented pointer-capture API.
-- Relative mouse delta and mouse-button diagnostics where the Android device and mouse report them.
-- Escape key releases pointer capture.
-- Bounded event log with a clear action.
+- Dark WPF dashboard with explicit Start/Stop input capture.
+- Foreground-only Raw Input capture for keyboard, mouse movement, buttons, and wheel.
+- Typed, sequenced input events with monotonic timestamps.
+- Per-game profile controls for horizontal/vertical sensitivity and Y inversion.
+- Validated profile persistence under the current user's local application data.
+- Protocol v1 JSON envelope encoder, profile-aware key mapping/sensitivity, and bounded stream framing.
 
-This is an on-device test bench only. It does **not** yet receive the Windows laptop's built-in keyboard/mouse over USB. The Windows desktop is still a UI prototype, and no APK/EXE release has been built or verified yet.
+### Android companion
 
-## Important compatibility and hardware notes
+- Dark Compose diagnostics UI with keyboard and relative mouse tests.
+- Pointer capture toggle; Escape and app pause release pointer capture.
+- USB accessory scan/connect/disconnect controls.
+- Android Open Accessory stream receiver for length-prefixed UTF-8 JSON messages.
+- Optional accessory feature declaration and attach intent filter.
 
-Android exposes standard keyboard/mouse input APIs, including pointer capture for the app that owns focus. A companion app cannot automatically force every third-party game to accept captured mouse motion or arbitrary touch injection. Compatibility must be tested per game and device; universal Fortnite compatibility is not claimed.
+### USB status — important
 
-A normal Windows laptop USB-A port operates as a USB host and cannot simply pretend to be a USB keyboard/mouse peripheral to the phone. A no-root USB implementation needs a deliberate transport design (for example Android Open Accessory with a suitable Windows-side USB interface, or an external USB HID-capable bridge). The transport must be implemented and tested before the apps can exchange input events.
+The AOA control-request sequence is implemented behind a USB control-transfer interface, and the Android side can open an accessory after the phone has entered accessory mode. **The concrete Windows USB backend is not implemented yet**, so the laptop and phone do not yet establish an end-to-end USB session. The Android receiver and Windows handshake layer have not yet been validated on the Samsung Galaxy S25 Ultra.
+
+## Important compatibility notes
+
+Android pointer capture is scoped to the app that owns focus. A companion app cannot automatically force every third-party game to accept captured mouse motion or arbitrary touch injection. Compatibility must be tested per game and device; universal Fortnite compatibility is not claimed.
+
+A normal Windows laptop USB-A port is a USB host. The no-root approach being developed uses Android Open Accessory mode, where Windows must perform the AOA control handshake, detect the phone's re-enumeration, and open the accessory bulk endpoints. A compatible Windows USB backend/driver is still required.
 
 ## Target test setup
 
@@ -38,7 +48,7 @@ A normal Windows laptop USB-A port operates as a USB host and cannot simply pret
 ## Principles
 
 - No root access.
-- Clear, opt-in permissions and transparent explanations.
+- Clear, opt-in capture and transparent connection state.
 - Keep keyboard input as a first-class feature alongside mouse input.
 - Prefer documented Android APIs and predictable behavior over fragile workarounds.
 - Do not label UI mockups as working USB connectivity.
