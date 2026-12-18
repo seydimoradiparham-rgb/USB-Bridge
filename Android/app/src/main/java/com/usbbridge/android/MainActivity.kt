@@ -229,7 +229,7 @@ private fun BridgeHome(logs: List<InputLog>, pointerCaptured: Boolean, lastInput
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Text("LOCAL INPUT DIAGNOSTICS · USB TRANSPORT NOT IMPLEMENTED", color = Muted.copy(.65f), fontSize = 8.sp, letterSpacing = 1.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+            Text("AOA RECEIVER READY · WINDOWS USB HOST BACKEND PENDING", color = Muted.copy(.65f), fontSize = 8.sp, letterSpacing = 1.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
         }
     }
 }
