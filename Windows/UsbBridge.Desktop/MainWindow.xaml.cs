@@ -206,7 +206,7 @@ public partial class MainWindow : Window
             await DisconnectUsbAsync();
             UsbStatus.Text = "Accessory open failed · " + ex.Message;
             OnInputEvent("USB accessory error · " + ex.Message);
-            MessageBox.Show("Could not open the accessory interface. Confirm that its interface is bound to WinUSB and exposes bulk IN/OUT endpoints.\n\n" + ex.Message,
+            MessageBox.Show("Could not register the AOA HID keyboard/mouse. Confirm WinUSB access and AOA protocol v2+ support.\n\n" + ex.Message,
                 "USB Bridge", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
