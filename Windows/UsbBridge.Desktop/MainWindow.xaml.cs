@@ -1,23 +1,23 @@
 using System;
 using System.Windows;
 using System.Windows.Interop;
-using UsbBridge.Desktop.Input;
+using UsbBridge.Desktop.Input;\nusing UsbBridge.Desktop.Models;\nusing UsbBridge.Desktop.Profiles;
 
 namespace UsbBridge.Desktop;
 
 public partial class MainWindow : Window
 {
-    private readonly RawInputCapture _capture = new();
+    private readonly RawInputCapture _capture = new();\n    private readonly GameProfileStore _profileStore = new();\n    private GameProfile _activeProfile = new();
     private int _eventCount;
 
     public MainWindow()
     {
         InitializeComponent();
         _capture.EventReceived += OnInputEvent;
-        Closed += (_, _) => _capture.Dispose();
+        Closed += (_, _) => _capture.Dispose();\n        Loaded += async (_, _) => await LoadProfileAsync();
     }
 
-    private void StartCapture_Click(object sender, RoutedEventArgs e)
+    private async Task LoadProfileAsync()\n    {\n        try\n        {\n            var profiles = await _profileStore.LoadAsync();\n            _activeProfile = profiles[0];\n            ProfileName.Text = _activeProfile.Name;\n            SensitivityX.Value = _activeProfile.MouseSensitivityX;\n            SensitivityY.Value = _activeProfile.MouseSensitivityY;\n            InvertY.IsChecked = _activeProfile.InvertMouseY;\n        }\n        catch (Exception ex)\n        {\n            MessageBox.Show($"Could not load game profile: {ex.Message}", "USB Bridge", MessageBoxButton.OK, MessageBoxImage.Warning);\n        }\n    }\n\n    private async void SaveProfile_Click(object sender, RoutedEventArgs e)\n    {\n        try\n        {\n            _activeProfile = _activeProfile with\n            {\n                Name = string.IsNullOrWhiteSpace(ProfileName.Text) ? "Default" : ProfileName.Text.Trim(),\n                MouseSensitivityX = SensitivityX.Value,\n                MouseSensitivityY = SensitivityY.Value,\n                InvertMouseY = InvertY.IsChecked == true\n            };\n            await _profileStore.SaveAsync(new[] { _activeProfile });\n            CaptureDescription.Text = $"Profile saved · {_activeProfile.Name}";\n        }\n        catch (Exception ex)\n        {\n            MessageBox.Show($"Could not save profile: {ex.Message}", "USB Bridge", MessageBoxButton.OK, MessageBoxImage.Error);\n        }\n    }\n\n    private void StartCapture_Click(object sender, RoutedEventArgs e)
     {
         var hwnd = new WindowInteropHelper(this).Handle;
         if (!_capture.Start(hwnd))
