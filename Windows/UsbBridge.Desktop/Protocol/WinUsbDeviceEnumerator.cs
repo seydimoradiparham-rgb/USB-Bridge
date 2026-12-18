@@ -30,10 +30,11 @@ public static class WinUsbDeviceEnumerator
         @"VID_([0-9A-F]{4})&PID_([0-9A-F]{4})",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    public static IReadOnlyList<UsbInterfacePath> EnumeratePresentUsbInterfaces()
+    public static IReadOnlyList<UsbInterfacePath> EnumeratePresentUsbInterfaces(bool includeGenericUsbInterfaces = true)
     {
         var result = new Dictionary<string, UsbInterfacePath>(StringComparer.OrdinalIgnoreCase);
-        foreach (var interfaceGuidValue in InterfaceGuids)
+        var interfaceGuids = includeGenericUsbInterfaces ? InterfaceGuids : new[] { InterfaceGuids[0] };
+        foreach (var interfaceGuidValue in interfaceGuids)
         {
             var interfaceGuid = interfaceGuidValue;
             var infoSet = SetupDiGetClassDevs(ref interfaceGuid, IntPtr.Zero, IntPtr.Zero,
