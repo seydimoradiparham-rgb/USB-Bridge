@@ -1,10 +1,16 @@
 package com.usbbridge.android
 
 import android.os.Bundle
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -16,81 +22,169 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-private val Bg = Color(0xFF0B0D12)
-private val Panel = Color(0xFF151923)
+private val Bg = Color(0xFF090B10)
+private val Panel = Color(0xFF141923)
+private val Panel2 = Color(0xFF1B2230)
 private val Accent = Color(0xFF8B7CFF)
-private val Muted = Color(0xFF9299AA)
+private val Green = Color(0xFF50D6A0)
+private val Muted = Color(0xFF929BAD)
+
+data class InputLog(val time: String, val label: String, val detail: String)
 
 class MainActivity : ComponentActivity() {
+    private val logs = mutableStateListOf<InputLog>()
+    private var pointerCaptured by mutableStateOf(false)
+    private var lastInput by mutableStateOf("Waiting for input")
+    private val clock = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = Panel)) { BridgeHome() } }
+        window.statusBarColor = android.graphics.Color.rgb(9, 11, 16)
+        window.navigationBarColor = android.graphics.Color.rgb(9, 11, 16)
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
+                BridgeHome(logs, pointerCaptured, lastInput,
+                    onCapture = { enabled -> if (enabled) window.decorView.requestPointerCapture() else window.decorView.releasePointerCapture() },
+                    onClear = { logs.clear(); lastInput = "Waiting for input" })
+            }
+        }
+    }
+
+    override fun onPointerCaptureChanged(hasCapture: Boolean) {
+        super.onPointerCaptureChanged(hasCapture)
+        pointerCaptured = hasCapture
+        addLog("MOUSE", if (hasCapture) "Relative pointer capture enabled" else "Pointer capture released")
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_ESCAPE && event.action == KeyEvent.ACTION_DOWN && pointerCaptured) {
+            window.decorView.releasePointerCapture()
+            return true
+        }
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            addLog("KEY DOWN", KeyEvent.keyCodeToString(event.keyCode).removePrefix("KEYCODE_"))
+        } else if (event.action == KeyEvent.ACTION_UP) {
+            addLog("KEY UP", KeyEvent.keyCodeToString(event.keyCode).removePrefix("KEYCODE_"))
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (event.source and InputDevice.SOURCE_MOUSE == InputDevice.SOURCE_MOUSE ||
+            event.source and InputDevice.SOURCE_MOUSE_RELATIVE == InputDevice.SOURCE_MOUSE_RELATIVE) {
+            val dx = event.getAxisValue(MotionEvent.AXIS_RELATIVE_X)
+            val dy = event.getAxisValue(MotionEvent.AXIS_RELATIVE_Y)
+            if (dx != 0f || dy != 0f) addLog("MOUSE MOVE", "dX ${"%.1f".format(dx)} · dY ${"%.1f".format(dy)}")
+            if (event.action == MotionEvent.ACTION_BUTTON_PRESS || event.action == MotionEvent.ACTION_BUTTON_RELEASE) {
+                addLog("MOUSE BUTTON", "buttons=${event.buttonState}")
+            }
+        }
+        return super.dispatchGenericMotionEvent(event)
+    }
+
+    private fun addLog(label: String, detail: String) {
+        lastInput = "$label · $detail"
+        logs.add(0, InputLog(clock.format(Date()), label, detail))
+        if (logs.size > 40) logs.removeAt(logs.lastIndex)
     }
 }
 
 @Composable
-private fun BridgeHome() {
-    var connected by remember { mutableStateOf(false) }
-    var tab by remember { mutableStateOf(0) }
+private fun BridgeHome(logs: List<InputLog>, pointerCaptured: Boolean, lastInput: String, onCapture: (Boolean) -> Unit, onClear: () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = Bg) {
-        Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("USB BRIDGE", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                    Text("GAMING INPUT SYSTEM", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
+                Box(Modifier.size(42.dp).background(Accent.copy(alpha = .16f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Cable, null, tint = Accent, modifier = Modifier.size(23.dp))
                 }
-                Surface(shape = RoundedCornerShape(50), color = if (connected) Color(0xFF163C32) else Color(0xFF332B20)) {
-                    Text(if (connected) "● CONNECTED" else "● NOT CONNECTED", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = if (connected) Color(0xFF61E6B1) else Color(0xFFFFC078), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("USB BRIDGE", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                    Text("GAMING INPUT LAB", color = Muted, fontSize = 9.sp, letterSpacing = 2.sp)
+                }
+                Surface(color = if (pointerCaptured) Green.copy(.13f) else Panel2, shape = CircleShape) {
+                    Row(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(7.dp).background(if (pointerCaptured) Green else Muted, CircleShape))
+                        Spacer(Modifier.width(7.dp))
+                        Text(if (pointerCaptured) "CAPTURED" else "READY", color = if (pointerCaptured) Green else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
+            Spacer(Modifier.height(22.dp))
+            Text("INPUT TEST BENCH", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(10.dp))
             Surface(color = Panel, shape = RoundedCornerShape(22.dp)) {
-                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("DEVICE", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Smartphone, null, tint = Accent, modifier = Modifier.size(38.dp))
-                        Spacer(Modifier.width(12.dp))
+                        Icon(Icons.Default.Mouse, null, tint = Accent, modifier = Modifier.size(25.dp))
+                        Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("Android device", color = Color.White, fontWeight = FontWeight.SemiBold)
-                            Text("Connect your phone via USB", color = Muted, fontSize = 12.sp)
+                            Text("Relative mouse capture", color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text("Hides the pointer while testing relative motion", color = Muted, fontSize = 11.sp)
                         }
                     }
-                    Button(onClick = { connected = !connected }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(13.dp)) {
-                        Icon(if (connected) Icons.Default.LinkOff else Icons.Default.Usb, null)
-                        Spacer(Modifier.width(8.dp)); Text(if (connected) "DISCONNECT" else "START CONNECTION")
+                    Button(onClick = { onCapture(!pointerCaptured) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(13.dp), colors = ButtonDefaults.buttonColors(containerColor = if (pointerCaptured) Color(0xFF343B4B) else Accent)) {
+                        Icon(if (pointerCaptured) Icons.Default.MouseOff else Icons.Default.GpsFixed, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (pointerCaptured) "RELEASE MOUSE" else "CAPTURE MOUSE")
                     }
-                    Text("Demo UI only — USB transport is not wired yet.", color = Muted, fontSize = 11.sp)
+                    Text("Move a physical mouse after capture. Press Escape to release.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
                 }
             }
-            Text("INPUT MODULES", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ModuleCard("MOUSE", "Relative motion · Buttons", Icons.Default.Mouse, Modifier.weight(1f))
-                ModuleCard("KEYBOARD", "Key mapping · Shortcuts", Icons.Default.Keyboard, Modifier.weight(1f))
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MetricCard("KEYBOARD", "Live key events", Icons.Default.Keyboard, Modifier.weight(1f))
+                MetricCard("MOUSE", "Relative movement", Icons.Default.Mouse, Modifier.weight(1f))
             }
-            Surface(color = Panel, shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("QUICK DIAGNOSTICS", color = Color.White, fontWeight = FontWeight.Bold)
-                    Text("Input event monitor will appear here after transport is implemented.", color = Muted, fontSize = 12.sp)
-                    LinearProgressIndicator(progress = { 0f }, modifier = Modifier.fillMaxWidth(), color = Accent, trackColor = Color(0xFF292E3A))
+            Spacer(Modifier.height(18.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("LIVE EVENT LOG", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp)
+                    Text(lastInput, color = Muted, fontSize = 10.sp, maxLines = 1)
+                }
+                TextButton(onClick = onClear) { Text("CLEAR", color = Accent, fontSize = 10.sp) }
+            }
+            Surface(Modifier.weight(1f).fillMaxWidth(), color = Panel, shape = RoundedCornerShape(18.dp)) {
+                if (logs.isEmpty()) {
+                    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Icon(Icons.Default.Sensors, null, tint = Muted, modifier = Modifier.size(30.dp))
+                        Spacer(Modifier.height(8.dp))
+                        Text("No input events yet", color = Muted, fontSize = 12.sp)
+                        Text("Press a key or move the mouse", color = Muted.copy(.7f), fontSize = 10.sp)
+                    }
+                } else {
+                    LazyColumn(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(logs) { item ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(item.time, color = Muted, fontSize = 9.sp)
+                                Spacer(Modifier.width(9.dp))
+                                Text(item.label, color = Accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(88.dp))
+                                Text(item.detail, color = Color.White, fontSize = 10.sp, maxLines = 1)
+                            }
+                        }
+                    }
                 }
             }
-            Spacer(Modifier.weight(1f))
-            NavigationBar(containerColor = Panel) {
-                NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(Icons.Default.SportsEsports, null) }, label = { Text("Gaming") })
-                NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(Icons.Default.Tune, null) }, label = { Text("Profiles") })
-                NavigationBarItem(selected = tab == 2, onClick = { tab = 2 }, icon = { Icon(Icons.Default.Settings, null) }, label = { Text("Settings") })
-            }
+            Spacer(Modifier.height(10.dp))
+            Text("LOCAL INPUT DIAGNOSTICS · USB TRANSPORT NOT IMPLEMENTED", color = Muted.copy(.65f), fontSize = 8.sp, letterSpacing = 1.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
         }
     }
 }
 
 @Composable
-private fun ModuleCard(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier) {
-    Surface(modifier, color = Panel, shape = RoundedCornerShape(18.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(icon, null, tint = Accent, modifier = Modifier.size(25.dp))
-            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text(subtitle, color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
+private fun MetricCard(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier) {
+    Surface(modifier, color = Panel, shape = RoundedCornerShape(16.dp)) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = Accent, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(9.dp))
+            Column {
+                Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                Text(subtitle, color = Muted, fontSize = 9.sp)
+            }
         }
     }
 }
