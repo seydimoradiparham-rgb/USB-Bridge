@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
                 addLog("USB", state)
             } },
             onMessage = { message -> runOnUiThread {
-                addLog("USB RX", message.optString("type", "message"))
+                addLog("USB RX", describeIncomingMessage(message))
             } }
         )
         setContent {
@@ -127,6 +127,21 @@ class MainActivity : ComponentActivity() {
             }
         }
         return super.dispatchGenericMotionEvent(event)
+    }
+
+    private fun describeIncomingMessage(message: org.json.JSONObject): String {
+        val type = message.optString("type", "message")
+        val payload = message.optJSONObject("payload") ?: org.json.JSONObject()
+        return when (type) {
+            "key" -> "${payload.optString("key", "UNKNOWN")} ${if (payload.optBoolean("isDown")) "DOWN" else "UP"}"
+            "mouse_move" -> "dX ${payload.optDouble("deltaX", 0.0)} · dY ${payload.optDouble("deltaY", 0.0)}"
+            "mouse_button" -> "button ${payload.optInt("button")} ${if (payload.optBoolean("isDown")) "DOWN" else "UP"}"
+            "mouse_wheel" -> "wheel ${payload.optDouble("delta", 0.0)}"
+            "release_all" -> "release all input states"
+            "hello_ack" -> "Windows host acknowledged · ${payload.optString("platform", "windows")}"
+            "pong" -> "host response received"
+            else -> type
+        }
     }
 
     private fun addLog(label: String, detail: String) {
