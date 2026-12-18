@@ -71,7 +71,7 @@ public sealed class WinUsbDeviceSession : IDisposable
             throw new ArgumentException("A USB device interface path is required.", nameof(deviceInterfacePath));
 
         var device = CreateFile(deviceInterfacePath, GenericRead | GenericWrite,
-            ShareRead | ShareWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
+            ShareRead | ShareWrite, IntPtr.Zero, OpenExisting, FileFlagOverlapped, IntPtr.Zero);
         if (device.IsInvalid)
         {
             var error = Marshal.GetLastWin32Error();
@@ -104,6 +104,7 @@ public sealed class WinUsbDeviceSession : IDisposable
     private const uint ShareRead = 0x00000001;
     private const uint ShareWrite = 0x00000002;
     private const uint OpenExisting = 3;
+    private const uint FileFlagOverlapped = 0x40000000;
 
     [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern SafeFileHandle CreateFile(
