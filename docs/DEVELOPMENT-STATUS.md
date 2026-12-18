@@ -18,7 +18,9 @@ Last updated: 2026-12-18
 - Bidirectional stream transport session abstraction.
 - AOA control-request handshake and WinUSB control-transfer adapter.
 - AOA HID keyboard and relative-mouse registration (protocol v2+) with standard report descriptors.
-- Windows Raw Input forwarding through AOA HID reports, including modifier keys, multiple simultaneous keys, mouse buttons, relative movement, and wheel.
+- Background Windows Raw Input forwarding while capture is explicitly enabled.
+- NKRO keyboard HID report bitmap with modifiers, F1-F24 and numeric keypad mappings.
+- Five-button mouse HID reports including X1/X2 side buttons, relative motion, and wheel.
 - SetupAPI enumeration of present USB interface paths, WinUSB interface initialization, and bulk IN/OUT stream wrapper.
 - Per-game profile model, settings UI, validation, and atomic JSON persistence.
 - Version 1 JSON Schema for input event messages.
