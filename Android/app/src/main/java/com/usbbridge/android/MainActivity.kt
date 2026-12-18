@@ -48,10 +48,20 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
                 BridgeHome(logs, pointerCaptured, lastInput,
-                    onCapture = { enabled -> if (enabled) window.decorView.requestPointerCapture() else window.decorView.releasePointerCapture() },
+                    onCapture = { enabled ->
+                        if (enabled) {
+                            window.decorView.requestFocus()
+                            window.decorView.requestPointerCapture()
+                        } else window.decorView.releasePointerCapture()
+                    },
                     onClear = { logs.clear(); lastInput = "Waiting for input" })
             }
         }
+    }
+
+    override fun onPause() {
+        if (pointerCaptured) window.decorView.releasePointerCapture()
+        super.onPause()
     }
 
     override fun onPointerCaptureChanged(hasCapture: Boolean) {
