@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Threading.Channels;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -29,16 +30,21 @@ public partial class MainWindow : Window
     private int _eventCount;
     private long _controlSequence;
     private bool _disconnecting;
+    private readonly Channel<BridgeInputEvent> _inputQueue = Channel.CreateUnbounded<BridgeInputEvent>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
+    private readonly CancellationTokenSource _inputPumpShutdown = new();
 
     public MainWindow()
     {
         InitializeComponent();
         _capture.EventReceived += OnInputEvent;
         _capture.InputReceived += OnCapturedInput;
+        _ = ProcessInputQueueAsync();
         Closed += async (_, _) =>
         {
             _capture.Dispose();
+            _inputQueue.Writer.TryComplete();
             await DisconnectUsbAsync();
+            _inputPumpShutdown.Cancel();
         };
         Loaded += async (_, _) =>
         {
@@ -252,26 +258,64 @@ public partial class MainWindow : Window
 
     private void OnCapturedInput(BridgeInputEvent inputEvent)
     {
-        if (_aoaHid is null) return;
-        _ = SendCapturedInputAsync(inputEvent);
+        // Never start one USB task per raw mouse packet. The single consumer below
+        // batches adjacent motion reports and preserves key/button transitions.
+        if (_aoaHid is not null)
+            _inputQueue.Writer.TryWrite(inputEvent);
     }
 
-    private async Task SendCapturedInputAsync(BridgeInputEvent inputEvent)
+    private async Task ProcessInputQueueAsync()
     {
-        var hid = _aoaHid;
-        if (hid is null) return;
+        BridgeInputEvent? pending = null;
         try
         {
-            await hid.SendAsync(inputEvent, _activeProfile);
-        }
-        catch (Exception ex)
-        {
-            Dispatcher.BeginInvoke(new Action(() =>
+            while (!_inputPumpShutdown.IsCancellationRequested)
             {
-                UsbStatus.Text = "USB send failed · " + ex.Message;
-                OnInputEvent("USB TX error · " + ex.Message);
-            }));
+                var current = pending ?? await _inputQueue.Reader.ReadAsync(_inputPumpShutdown.Token);
+                pending = null;
+
+                if (current is BridgeInputEvent.MouseMove firstMove)
+                {
+                    long dx = firstMove.DeltaX;
+                    long dy = firstMove.DeltaY;
+                    while (_inputQueue.Reader.TryRead(out var next))
+                    {
+                        if (next is BridgeInputEvent.MouseMove move)
+                        {
+                            dx += move.DeltaX;
+                            dy += move.DeltaY;
+                        }
+                        else
+                        {
+                            pending = next;
+                            break;
+                        }
+                    }
+
+                    current = new BridgeInputEvent.MouseMove(firstMove.Sequence, firstMove.TimestampMicros,
+                        (int)Math.Clamp(dx, int.MinValue, int.MaxValue),
+                        (int)Math.Clamp(dy, int.MinValue, int.MaxValue));
+                }
+
+                var hid = _aoaHid;
+                if (hid is null) continue;
+                try
+                {
+                    await hid.SendAsync(current, _activeProfile, _inputPumpShutdown.Token);
+                }
+                catch (OperationCanceledException) when (_inputPumpShutdown.IsCancellationRequested) { break; }
+                catch (Exception ex)
+                {
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        UsbStatus.Text = "USB send failed · " + ex.Message;
+                        OnInputEvent("USB TX error · " + ex.Message);
+                    }));
+                }
+            }
         }
+        catch (OperationCanceledException) when (_inputPumpShutdown.IsCancellationRequested) { }
+        catch (ChannelClosedException) { }
     }
 
     private void OnPhoneMessage(ProtocolEnvelope envelope)
