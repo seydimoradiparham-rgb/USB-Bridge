@@ -237,9 +237,15 @@ public partial class MainWindow : Window
 
     private void OnPhoneMessage(ProtocolEnvelope envelope)
     {
-        var payloadSummary = envelope.Type == "hello" && envelope.Payload.ValueKind == JsonValueKind.Object
-            ? $" · {envelope.Payload.TryGetProperty("platform", out var platform) ? platform.GetString() : "unknown"} / {envelope.Payload.TryGetProperty("transport", out var transport) ? transport.GetString() : "unknown"}"
-            : string.Empty;
+        var payloadSummary = string.Empty;
+        if (envelope.Type == "hello" && envelope.Payload.ValueKind == JsonValueKind.Object)
+        {
+            var platform = envelope.Payload.TryGetProperty("platform", out var platformValue)
+                ? platformValue.GetString() ?? "unknown" : "unknown";
+            var transport = envelope.Payload.TryGetProperty("transport", out var transportValue)
+                ? transportValue.GetString() ?? "unknown" : "unknown";
+            payloadSummary = $" · {platform} / {transport}";
+        }
 
         Dispatcher.BeginInvoke(new Action(() =>
             OnInputEvent($"PHONE RX · {envelope.Type} · seq {envelope.Sequence}{payloadSummary}")));
