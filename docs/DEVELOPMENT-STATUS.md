@@ -36,9 +36,10 @@ Last updated: 2026-12-18
 
 ## Validation status
 
-- A Windows desktop build passed after the stream framing and profile-persistence layers were added.
-- An Android debug build passed after aligning Java and Kotlin to JVM 17 and replacing an unavailable Material icon.
-- Newer Android accessory integration, profile UI, AOA/WinUSB layers, and bulk-stream code are awaiting a fresh CI result.
+- Windows WPF Release build passed on commit `dcddf1f`.
+- Android debug APK build passed on commit `dcddf1f`.
+- CI uploaded `usb-bridge-windows-x64` and `usb-bridge-android-debug` artifacts for that commit.
+- The build result validates compilation only; it does not validate USB hardware behavior.
 - No physical USB connection or game compatibility has been verified on the Samsung Galaxy S25 Ultra.
 
 This repository remains an active development prototype, not a production-ready bridge.
