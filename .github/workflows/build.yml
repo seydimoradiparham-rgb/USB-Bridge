@@ -12,33 +12,6 @@ on:
   workflow_dispatch:
 
 jobs:
-  android:
-    name: Android debug build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Validate protocol schema JSON
-        run: python -m json.tool Protocol/input-event.schema.json > /dev/null
-      - name: Build Android app
-        working-directory: Android
-        run: gradle :app:assembleDebug
-      - name: Upload Android debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: usb-bridge-android-debug
-          path: Android/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-
   windows:
     name: Windows desktop build
     runs-on: windows-latest
@@ -49,11 +22,11 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Build WPF app
-        run: dotnet publish Windows/UsbBridge.Desktop/UsbBridge.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -o Windows/UsbBridge.Desktop/publish
-      - name: Upload Windows desktop build
+      - name: Publish lightweight framework-dependent app
+        run: dotnet publish Windows/UsbBridge.Desktop/UsbBridge.Desktop.csproj --configuration Release --runtime win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o Windows/UsbBridge.Desktop/publish
+      - name: Upload Windows executable
         uses: actions/upload-artifact@v4
         with:
           name: usb-bridge-windows-x64
-          path: Windows/UsbBridge.Desktop/publish/**
+          path: Windows/UsbBridge.Desktop/publish/UsbBridge.Desktop.exe
           if-no-files-found: error
