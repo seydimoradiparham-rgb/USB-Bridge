@@ -14,13 +14,15 @@ A Windows + Android accessory project for using a PC keyboard and mouse with And
 ### Windows desktop
 
 - Dark WPF dashboard with explicit Start/Stop input capture.
-- Foreground-only Raw Input capture for keyboard, mouse movement, buttons, and wheel.
+- Explicitly enabled background Raw Input capture, so the bridge can receive the laptop's keyboard and mouse while another PC window is active.
+- Full NKRO keyboard report bitmap for simultaneous standard keys, modifiers, F1-F24, and numeric keypad.
+- Five-button mouse support (left, right, middle, X1, X2), relative movement, and vertical wheel.
 - Typed, sequenced input events with monotonic timestamps.
 - Per-game profile controls for horizontal/vertical sensitivity and Y inversion.
 - Validated profile persistence under the current user's local application data.
 - WinUSB interface enumeration, AOA negotiation, and accessory interface opening.
 - AOA HID controller with separate standard keyboard and relative-mouse descriptors.
-- Keyboard reports include modifier keys and simultaneous key state; mouse reports include buttons, relative X/Y, and wheel.
+- Keyboard reports use an NKRO bitmap and include modifier keys plus simultaneous standard keys; mouse reports include five buttons, relative X/Y, and vertical wheel.
 - Captured input is sent through AOA HID control requests to Android's system input stack.
 
 ### Android companion
