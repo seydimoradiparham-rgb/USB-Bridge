@@ -42,7 +42,7 @@ public sealed record AoaIdentity(
 public sealed record AoaNegotiationResult(int ProtocolVersion, ushort AccessoryVendorId, ushort AccessoryProductId);
 
 /// <summary>
-/// Executes the AOA 1.x vendor-control handshake. A concrete USB backend must
+/// Executes the Android Open Accessory vendor-control handshake. A concrete USB backend must
 /// provide control transfers and then wait for the phone to re-enumerate.
 /// </summary>
 public static class AoaHandshake
@@ -72,8 +72,8 @@ public static class AoaHandshake
             throw new IOException($"AOA GET_PROTOCOL returned {received} bytes; expected 2.");
 
         var protocolVersion = BinaryPrimitives.ReadUInt16LittleEndian(versionBuffer);
-        if (protocolVersion < 1)
-            throw new NotSupportedException($"Android accessory protocol version {protocolVersion} is not supported.");
+        if (protocolVersion < 2)
+            throw new NotSupportedException($"Android accessory protocol v{protocolVersion} does not support AOA HID. Version 2 or newer is required; the phone was not switched into accessory mode.");
 
         var strings = new[]
         {
@@ -94,10 +94,8 @@ public static class AoaHandshake
                 throw new IOException($"AOA SEND_STRING index {index} transferred {transferred} of {bytes.Length} bytes.");
         }
 
-        var started = await channel.ControlTransferAsync(
+        await channel.ControlTransferAsync(
             VendorDeviceOut, StartAccessoryRequest, 0, 0, Memory<byte>.Empty, cancellationToken).ConfigureAwait(false);
-        if (started < 0)
-            throw new IOException("AOA START_ACCESSORY control transfer failed.");
 
         return new AoaNegotiationResult(protocolVersion, GoogleVendorId, AccessoryProductId);
     }
