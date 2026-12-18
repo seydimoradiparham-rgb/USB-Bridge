@@ -16,7 +16,10 @@ public sealed record UsbInterfacePath(string DevicePath, ushort? VendorId, ushor
 /// </summary>
 public static class WinUsbDeviceEnumerator
 {
-    private static readonly Guid UsbDeviceInterface = new("A5DCBF10-6530-11D2-901F-00C04FB951ED");
+    // Samsung ADB WinUSB interface GUID registered by oem71.inf (DeviceInterfaceGUIDs).
+    // The generic USB device GUID also returns composite/MTP/modem paths,
+    // which are not WinUSB interfaces and cause WinUsb_Initialize to fail.
+    private static readonly Guid UsbDeviceInterface = new("F72FE0D4-CBCB-407D-8814-9ED673D0DD6B");
     private const uint DigcfPresent = 0x00000002;
     private const uint DigcfDeviceInterface = 0x00000010;
     private static readonly Regex VidPidPattern = new(
