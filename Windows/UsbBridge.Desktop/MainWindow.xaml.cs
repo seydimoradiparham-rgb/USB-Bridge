@@ -205,7 +205,7 @@ public partial class MainWindow : Window
             for (var attempt = 0; attempt < 15 && accessory is null; attempt++)
             {
                 await Task.Delay(700);
-                var devices = await Task.Run(WinUsbDeviceEnumerator.EnumeratePresentUsbInterfaces);
+                var devices = await Task.Run(() => WinUsbDeviceEnumerator.EnumeratePresentUsbInterfaces());
                 accessory = devices.FirstOrDefault(d => d.VendorId == AoaHandshake.GoogleVendorId &&
                     d.ProductId is AoaHandshake.AccessoryProductId or AoaHandshake.AccessoryAdbProductId);
             }
@@ -252,7 +252,7 @@ public partial class MainWindow : Window
         try
         {
             UsbStatus.Text = "Scanning connected USB interfaces…";
-            var devices = await Task.Run(WinUsbDeviceEnumerator.EnumeratePresentUsbInterfaces);
+            var devices = await Task.Run(() => WinUsbDeviceEnumerator.EnumeratePresentUsbInterfaces());
             UsbDeviceList.ItemsSource = devices;
             if (devices.Count > 0) UsbDeviceList.SelectedIndex = 0;
             UsbStatus.Text = devices.Count == 0
