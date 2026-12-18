@@ -23,9 +23,17 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Validate protocol schema JSON
+        run: python -m json.tool Protocol/input-event.schema.json > /dev/null
       - name: Build Android app
         working-directory: Android
         run: gradle :app:assembleDebug
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: usb-bridge-android-debug
+          path: Android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
 
   windows:
     name: Windows desktop build
@@ -39,3 +47,9 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Build WPF app
         run: dotnet build Windows/UsbBridge.Desktop/UsbBridge.Desktop.csproj --configuration Release
+      - name: Upload Windows desktop build
+        uses: actions/upload-artifact@v4
+        with:
+          name: usb-bridge-windows-x64
+          path: Windows/UsbBridge.Desktop/bin/Release/net8.0-windows/**
+          if-no-files-found: error
