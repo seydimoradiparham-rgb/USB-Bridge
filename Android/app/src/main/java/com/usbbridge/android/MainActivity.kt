@@ -144,7 +144,23 @@ private fun BridgeHome(logs: List<InputLog>, pointerCaptured: Boolean, lastInput
                     }
                 }
             }
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(14.dp))
+            Surface(color = Panel, shape = RoundedCornerShape(18.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Cable, null, tint = if (usbConnected) Green else Accent, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("USB ACCESSORY LINK", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Text(usbStatus, color = Muted, fontSize = 9.sp, maxLines = 2)
+                    }
+                    Button(onClick = { if (usbConnected) onUsbDisconnect() else onUsbConnect() },
+                        colors = ButtonDefaults.buttonColors(containerColor = if (usbConnected) Panel2 else Accent),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text(if (usbConnected) "DISCONNECT" else "SCAN", fontSize = 9.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.height(18.dp))
             Text("INPUT TEST BENCH", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             Surface(color = Panel, shape = RoundedCornerShape(22.dp)) {
