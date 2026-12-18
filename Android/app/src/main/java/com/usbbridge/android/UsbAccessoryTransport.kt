@@ -130,19 +130,22 @@ class UsbAccessoryTransport(
         }
     }
 
-    @Synchronized
     override fun close() {
-        val pfd = descriptor
-        descriptor = null
-        input = null
-        output = null
-        reader?.shutdownNow()
-        reader = null
-        try {
-            pfd?.close()
-        } catch (error: IOException) {
-            onState("Accessory close warning · " + (error.message ?: "I/O error"))
+        var closeWarning: String? = null
+        synchronized(writeLock) {
+            val pfd = descriptor
+            descriptor = null
+            input = null
+            output = null
+            reader?.shutdownNow()
+            reader = null
+            try {
+                pfd?.close()
+            } catch (error: IOException) {
+                closeWarning = error.message ?: "I/O error"
+            }
         }
+        if (closeWarning != null) onState("Accessory close warning · " + closeWarning)
         onState("Accessory channel closed")
     }
 }
