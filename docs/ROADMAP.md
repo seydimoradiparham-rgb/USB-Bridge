@@ -4,7 +4,7 @@
 - [x] Create repository and document goals.
 - [x] Record USB host/device and Android input constraints.
 - [x] Select Android Open Accessory as the no-root transport candidate.
-- [ ] Verify accessory mode on the target Samsung phone.
+- [ ] Verify accessory mode on the target Samsung phone and validate driver compatibility.
 - [ ] Validate a Windows USB backend/driver.
 
 ## Phase 1 — Input diagnostics
@@ -22,7 +22,7 @@
 - [x] Bounded length-prefixed JSON framing.
 - [x] Bidirectional stream transport abstraction.
 - [x] Per-game profile model, settings UI, and JSON persistence.
-- [ ] Connect the Windows capture pipeline to the transport session.
+- [x] Connect the Windows capture pipeline to the transport session.\n- [x] Add Windows UI for USB scan, AOA negotiation, accessory re-scan, and bulk-channel opening.\n- [x] Add Android hello and Windows message reception logging.
 
 ## Phase 3 — USB and Android receiver
 - [x] Implement AOA control-request sequence behind a USB backend interface.
