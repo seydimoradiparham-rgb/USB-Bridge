@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Diagnostics;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
@@ -20,6 +22,7 @@ public partial class MainWindow : Window
     private WinUsbDeviceSession? _usbSession;
     private StreamInputTransport? _usbTransport;
     private int _eventCount;
+    private long _controlSequence;
     private bool _disconnecting;
 
     public MainWindow()
@@ -233,8 +236,36 @@ public partial class MainWindow : Window
 
     private void OnPhoneMessage(ProtocolEnvelope envelope)
     {
+        var payloadSummary = envelope.Type == "hello" && envelope.Payload.ValueKind == JsonValueKind.Object
+            ? $" · {envelope.Payload.TryGetProperty("platform", out var platform) ? platform.GetString() : "unknown"} / {envelope.Payload.TryGetProperty("transport", out var transport) ? transport.GetString() : "unknown"}"
+            : string.Empty;
+
         Dispatcher.BeginInvoke(new Action(() =>
-            OnInputEvent($"PHONE RX · {envelope.Type} · seq {envelope.Sequence}")));
+            OnInputEvent($"PHONE RX · {envelope.Type} · seq {envelope.Sequence}{payloadSummary}")));
+
+        if (envelope.Type == "hello")
+            _ = SendHostControlMessageAsync("hello_ack", new { platform = "windows", protocolVersion = 1 });
+        else if (envelope.Type == "ping")
+            _ = SendHostControlMessageAsync("pong", new { echoSequence = envelope.Sequence });
+    }
+
+    private async Task SendHostControlMessageAsync(string type, object payload)
+    {
+        var transport = _usbTransport;
+        if (transport is null) return;
+
+        var timestampMicros = (long)(Stopwatch.GetTimestamp() * (1_000_000.0 / Stopwatch.Frequency));
+        var envelope = new ProtocolEnvelope(1, type, Interlocked.Increment(ref _controlSequence),
+            timestampMicros, JsonSerializer.SerializeToElement(payload));
+        try
+        {
+            await transport.SendAsync(envelope);
+            Dispatcher.BeginInvoke(new Action(() => OnInputEvent($"PHONE TX · {type}")));
+        }
+        catch (Exception ex)
+        {
+            Dispatcher.BeginInvoke(new Action(() => OnInputEvent($"PHONE TX error · {ex.Message}")));
+        }
     }
 
     private void OnTransportClosed(Exception? error)
