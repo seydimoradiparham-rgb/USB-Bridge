@@ -26,11 +26,12 @@
 
 ## Phase 3 — USB and Android receiver
 - [x] Implement AOA control-request sequence behind a USB backend interface.
+- [x] Add SetupAPI USB interface enumeration and WinUSB session/control/bulk-stream wrappers.
 - [x] Android accessory receiver and manual scan/connect UI.
 - [x] Android accessory attach intent registration.
-- [ ] Implement Windows USB control-transfer backend and device discovery.
-- [ ] Handle accessory-mode re-enumeration and bulk endpoint opening.
-- [ ] Exchange and validate protocol frames end-to-end.
+- [ ] Validate WinUSB driver binding and select the target phone interface.
+- [ ] Handle accessory-mode re-enumeration and select the new accessory interface.
+- [ ] Connect the Windows bulk stream to the event pipeline and exchange protocol frames end-to-end.
 - [ ] Add robust reconnect, timeout, and error recovery.
 
 ## Phase 4 — Compatibility
