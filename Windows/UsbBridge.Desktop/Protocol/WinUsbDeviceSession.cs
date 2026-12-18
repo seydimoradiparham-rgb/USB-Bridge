@@ -83,7 +83,8 @@ public sealed class WinUsbDeviceSession : IDisposable
         {
             var error = Marshal.GetLastWin32Error();
             device.Dispose();
-            throw new Win32Exception(error, "WinUsb_Initialize failed. Check that the device is bound to WinUSB.");
+            throw new Win32Exception(error,
+                $"WinUsb_Initialize failed with Win32 error {error} (0x{error:X8}) for interface: {deviceInterfacePath}");
         }
 
         return new WinUsbDeviceSession(device, interfaceHandle);
