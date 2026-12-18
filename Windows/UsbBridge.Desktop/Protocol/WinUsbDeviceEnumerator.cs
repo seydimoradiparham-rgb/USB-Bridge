@@ -23,7 +23,8 @@ public static class WinUsbDeviceEnumerator
     public static IReadOnlyList<UsbInterfacePath> EnumeratePresentUsbInterfaces()
     {
         var result = new List<UsbInterfacePath>();
-        var infoSet = SetupDiGetClassDevs(ref UnsafeGuidCopy(), IntPtr.Zero, IntPtr.Zero,
+        var classGuid = UsbDeviceInterface;
+        var infoSet = SetupDiGetClassDevs(ref classGuid, IntPtr.Zero, IntPtr.Zero,
             DigcfPresent | DigcfDeviceInterface);
         if (infoSet == new IntPtr(-1))
             throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(),
@@ -34,7 +35,8 @@ public static class WinUsbDeviceEnumerator
             for (uint index = 0; ; index++)
             {
                 var interfaceData = new DeviceInterfaceData { Size = Marshal.SizeOf<DeviceInterfaceData>() };
-                if (!SetupDiEnumDeviceInterfaces(infoSet, IntPtr.Zero, ref UnsafeGuidCopy(), index, ref interfaceData))
+                var interfaceGuid = UsbDeviceInterface;
+                if (!SetupDiEnumDeviceInterfaces(infoSet, IntPtr.Zero, ref interfaceGuid, index, ref interfaceData))
                     break;
 
                 _ = SetupDiGetDeviceInterfaceDetail(infoSet, ref interfaceData, IntPtr.Zero, 0,
@@ -75,8 +77,6 @@ public static class WinUsbDeviceEnumerator
 
         return result;
     }
-
-    private static Guid UnsafeGuidCopy() => UsbDeviceInterface;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct DeviceInterfaceData
