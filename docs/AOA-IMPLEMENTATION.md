@@ -29,3 +29,19 @@
 - Confirm what input behavior the Android app can expose to other apps and games; the receiver alone does not grant system-wide input injection.
 
 The USB plumbing now has reusable WinUSB and AOA layers, but the end-to-end Windows-to-phone connection is not yet verified or exposed as a working Connect button. Do not treat this as a finished USB bridge.
+
+## Desktop UI flow added
+
+The Windows dashboard now exposes three explicit actions:
+
+1. **SCAN USB** — lists present USB device interface paths and any VID/PID parsed from them.
+2. **START AOA** — opens the selected interface through WinUSB and sends the AOA control-request sequence. If accepted, the phone should disconnect and re-enumerate.
+3. **OPEN ACCESSORY** — after scanning again, accepts only the AOA accessory identifiers (VID 18D1 / PID 2D00 or 2D01), opens the bulk IN/OUT endpoints, and starts the framed protocol session.
+
+When the accessory stream is active, foreground Windows Raw Input events are serialized through the selected profile and sent to Android. The Android receiver sends a protocol hello message on connection; the Windows event log displays received message types.
+
+### Driver prerequisite and safety
+
+The selected initial phone interface must already be accessible through WinUSB for **START AOA** to work. A device path appearing in the scan list does not mean WinUSB is installed or bound. This app deliberately does not install or replace USB drivers automatically. Driver binding can affect device functions such as MTP/file transfer, so verify the device's current driver and retain a way to restore it before changing anything.
+
+The dashboard is a connection workflow prototype. Successful compilation does not prove that the Samsung device exposes a WinUSB-compatible initial interface, that AOA re-enumeration will work with its driver configuration, or that a third-party game accepts the received input.
