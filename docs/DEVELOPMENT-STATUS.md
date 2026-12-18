@@ -16,7 +16,9 @@ Last updated: 2026-12-18
 - Protocol v1 envelope encoder with saved key mapping and mouse sensitivity/inversion support.
 - Bounded length-prefixed UTF-8 JSON stream framing (64 KiB maximum frame).
 - Bidirectional stream transport session abstraction.
-- AOA 1.x control-request handshake and WinUSB control-transfer adapter.
+- AOA control-request handshake and WinUSB control-transfer adapter.
+- AOA HID keyboard and relative-mouse registration (protocol v2+) with standard report descriptors.
+- Windows Raw Input forwarding through AOA HID reports, including modifier keys, multiple simultaneous keys, mouse buttons, relative movement, and wheel.
 - SetupAPI enumeration of present USB interface paths, WinUSB interface initialization, and bulk IN/OUT stream wrapper.
 - Per-game profile model, settings UI, validation, and atomic JSON persistence.
 - Version 1 JSON Schema for input event messages.
@@ -27,10 +29,10 @@ Last updated: 2026-12-18
 
 - Tested WinUSB-compatible driver binding and device-specific USB validation.
 - Physical validation of the Windows UI workflow: select initial WinUSB interface, run AOA, rescan after re-enumeration, and select the accessory interface.
-- Wiring the discovered Windows accessory bulk stream into the input event pipeline.
+- Validating the discovered Windows accessory control interface and AOA HID report delivery on physical hardware.
 - Physical end-to-end validation of Windows Raw Input forwarding through the USB transport.
 - End-to-end accessory data exchange with the target phone (the code path is wired; hardware operation remains unverified).
-- Translating received events into input for other Android apps or games.
+- Physical verification of AOA HID keyboard and mouse delivery on the Samsung Galaxy S25 Ultra.
 - Game-specific compatibility and latency measurements.
 - DeX validation, signed installers, and production releases.
 
@@ -40,6 +42,6 @@ Last updated: 2026-12-18
 - Android debug APK build passed on commit `dcddf1f`.
 - CI uploaded `usb-bridge-windows-x64` and `usb-bridge-android-debug` artifacts for that commit.
 - The build result validates compilation only; it does not validate USB hardware behavior.
-- No physical USB connection or game compatibility has been verified on the Samsung Galaxy S25 Ultra.
+- No physical USB connection, AOA HID input delivery, or game compatibility has been verified on the Samsung Galaxy S25 Ultra.
 
 This repository remains an active development prototype, not a production-ready bridge.
