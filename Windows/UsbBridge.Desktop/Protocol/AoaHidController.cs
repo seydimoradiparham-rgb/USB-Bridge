@@ -258,7 +258,7 @@ public sealed class AoaHidController : IAsyncDisposable
         {
             if (_keyboardRegistered)
             {
-                try { await SendReportAsync(KeyboardId, new byte[31], CancellationToken.None).ConfigureAwait(false); }
+                try { await SendReportAsync(KeyboardId, new byte[8], CancellationToken.None).ConfigureAwait(false); }
                 catch { }
             }
             if (_mouseRegistered)
