@@ -161,6 +161,88 @@ public partial class MainWindow : Window
         StopButton.IsEnabled = false;
     }
 
+    private async void Connect_Click(object sender, RoutedEventArgs e)
+    {
+        ConnectButton.IsEnabled = false;
+        BridgeStatus.Text = "در حال شناسایی گوشی و آماده‌سازی اتصال USB…";
+        try
+        {
+            await ScanUsbDevicesAsync();
+            var candidates = (UsbDeviceList.ItemsSource as IReadOnlyList<UsbInterfacePath>)?
+                .Where(d => d.VendorId == 0x04E8 && d.ProductId != AoaHandshake.AccessoryProductId &&
+                            d.ProductId != AoaHandshake.AccessoryAdbProductId).ToList()
+                ?? new List<UsbInterfacePath>();
+            if (candidates.Count == 0)
+                throw new InvalidOperationException("گوشی سامسونگ پیدا نشد. کابل دیتا را وصل کن و قفل گوشی را باز نگه دار.");
+
+            Exception? lastError = null;
+            var negotiated = false;
+            foreach (var candidate in candidates)
+            {
+                try
+                {
+                    BridgeStatus.Text = "در حال فعال‌سازی حالت USB Accessory…";
+                    var result = await Task.Run(async () =>
+                    {
+                        using var session = WinUsbDeviceSession.Open(candidate.DevicePath);
+                        return await AoaHandshake.NegotiateAsync(session.ControlChannel,
+                            new AoaIdentity("USB Bridge", "USB Bridge HID", "Keyboard and mouse input",
+                                "1.0", "https://github.com/seydimoradiparham-rgb/USB-Bridge", "USB-BRIDGE-001"));
+                    });
+                    _aoaProtocolVersion = result.ProtocolVersion;
+                    negotiated = true;
+                    break;
+                }
+                catch (Exception ex) { lastError = ex; }
+            }
+            if (!negotiated)
+                throw new InvalidOperationException("ویندوز به رابط USB گوشی دسترسی WinUSB ندارد. اتصال HID بدون دسترسی به این رابط ممکن نیست. " +
+                    (lastError?.Message ?? "درایور USB سازگار پیدا نشد."));
+
+            UsbInterfacePath? accessory = null;
+            for (var attempt = 0; attempt < 15 && accessory is null; attempt++)
+            {
+                await Task.Delay(700);
+                var devices = await Task.Run(WinUsbDeviceEnumerator.EnumeratePresentUsbInterfaces);
+                accessory = devices.FirstOrDefault(d => d.VendorId == AoaHandshake.GoogleVendorId &&
+                    d.ProductId is AoaHandshake.AccessoryProductId or AoaHandshake.AccessoryAdbProductId);
+            }
+            if (accessory is null)
+                throw new TimeoutException("گوشی وارد حالت Accessory نشد یا رابط آن با WinUSB در دسترس نیست.");
+
+            await DisconnectUsbAsync();
+            _usbSession = await Task.Run(() => WinUsbDeviceSession.Open(accessory.DevicePath));
+            _aoaHid = new AoaHidController(_usbSession.ControlChannel);
+            await _aoaHid.RegisterAsync(_aoaProtocolVersion);
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (!_capture.Start(hwnd))
+                throw new InvalidOperationException("ثبت ورودی موس و کیبورد در ویندوز ناموفق بود.");
+
+            BridgeStatus.Text = "متصل شد · موس و کیبورد فعال‌اند";
+            BridgeStatus.Foreground = Brushes.LightGreen;
+            DisconnectButton.IsEnabled = true;
+            OnInputEvent("AOA HID connected · mouse and keyboard capture active");
+        }
+        catch (Exception ex)
+        {
+            await DisconnectUsbAsync();
+            _capture.Stop();
+            BridgeStatus.Text = ex.Message;
+            BridgeStatus.Foreground = Brushes.Orange;
+            ConnectButton.IsEnabled = true;
+        }
+    }
+
+    private async void Disconnect_Click(object sender, RoutedEventArgs e)
+    {
+        _capture.Stop();
+        await DisconnectUsbAsync();
+        BridgeStatus.Text = "اتصال قطع شد";
+        BridgeStatus.Foreground = Brushes.LightGray;
+        ConnectButton.IsEnabled = true;
+        DisconnectButton.IsEnabled = false;
+    }
+
     private async void ScanUsb_Click(object sender, RoutedEventArgs e) => await ScanUsbDevicesAsync();
 
     private async Task ScanUsbDevicesAsync()
