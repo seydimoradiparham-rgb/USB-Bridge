@@ -276,8 +276,8 @@ public partial class MainWindow : Window
 
                 if (current is BridgeInputEvent.MouseMove firstMove)
                 {
-                    long dx = firstMove.DeltaX;
-                    long dy = firstMove.DeltaY;
+                    double dx = firstMove.DeltaX;
+                    double dy = firstMove.DeltaY;
                     while (_inputQueue.Reader.TryRead(out var next))
                     {
                         if (next is BridgeInputEvent.MouseMove move)
@@ -293,8 +293,8 @@ public partial class MainWindow : Window
                     }
 
                     current = new BridgeInputEvent.MouseMove(firstMove.Sequence, firstMove.TimestampMicros,
-                        (int)Math.Clamp(dx, int.MinValue, int.MaxValue),
-                        (int)Math.Clamp(dy, int.MinValue, int.MaxValue));
+                        Math.Clamp(dx, int.MinValue, int.MaxValue),
+                        Math.Clamp(dy, int.MinValue, int.MaxValue));
                 }
 
                 var hid = _aoaHid;
