@@ -30,10 +30,14 @@ public sealed class RawInputCapture : IDisposable
         _source = HwndSource.FromHwnd(hwnd);
         if (_source is null) return false;
 
+        // Explicitly started INPUTSINK capture lets the user type/use the PC
+        // while the bridge window is not foreground. The desktop UI must keep
+        // the capture state visibly active and Stop releases every held input.
+        const uint RidevInputSink = 0x00000100;
         var devices = new[]
         {
-            new RawInputDevice { UsagePage = 0x01, Usage = 0x02, Flags = 0, Target = hwnd },
-            new RawInputDevice { UsagePage = 0x01, Usage = 0x06, Flags = 0, Target = hwnd }
+            new RawInputDevice { UsagePage = 0x01, Usage = 0x02, Flags = RidevInputSink, Target = hwnd },
+            new RawInputDevice { UsagePage = 0x01, Usage = 0x06, Flags = RidevInputSink, Target = hwnd }
         };
 
         if (!RegisterRawInputDevices(devices, (uint)devices.Length, (uint)Marshal.SizeOf<RawInputDevice>()))
@@ -99,11 +103,10 @@ public sealed class RawInputCapture : IDisposable
                 ReportButton(flags, 0x0008, 2, "Right", false);
                 ReportButton(flags, 0x0010, 3, "Middle", true);
                 ReportButton(flags, 0x0020, 3, "Middle", false);
-                var buttonData = unchecked((ushort)Marshal.ReadInt16(data, 6));
-                if ((flags & 0x0040) != 0)
-                    Emit(new BridgeInputEvent.MouseButton(NextSequence(), NowMicros(), 4, (buttonData & 0x0001) != 0), "MOUSE X1");
-                if ((flags & 0x0080) != 0)
-                    Emit(new BridgeInputEvent.MouseButton(NextSequence(), NowMicros(), 5, (buttonData & 0x0001) != 0), "MOUSE X2");
+                ReportButton(flags, 0x0040, 4, "X1", true);
+                ReportButton(flags, 0x0080, 4, "X1", false);
+                ReportButton(flags, 0x0100, 5, "X2", true);
+                ReportButton(flags, 0x0200, 5, "X2", false);
                 if ((flags & 0x0400) != 0)
                 {
                     var wheel = Marshal.ReadInt16(data, 6);
