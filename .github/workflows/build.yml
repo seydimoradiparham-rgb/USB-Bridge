@@ -50,10 +50,10 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - name: Build WPF app
-        run: dotnet build Windows/UsbBridge.Desktop/UsbBridge.Desktop.csproj --configuration Release
+        run: dotnet publish Windows/UsbBridge.Desktop/UsbBridge.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -o Windows/UsbBridge.Desktop/publish
       - name: Upload Windows desktop build
         uses: actions/upload-artifact@v4
         with:
           name: usb-bridge-windows-x64
-          path: Windows/UsbBridge.Desktop/bin/Release/net8.0-windows/**
+          path: Windows/UsbBridge.Desktop/publish/**
           if-no-files-found: error
