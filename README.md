@@ -7,7 +7,7 @@ A Windows + Android companion project for using a PC keyboard and mouse with And
 - Windows desktop companion for input capture, connection status, and game profiles.
 - Android companion app for USB accessory reception and diagnostics.
 - Keyboard mapping and mouse configuration profiles.
-- USB transport with diagnostics and safe disconnect handling.
+- USB transport with diagnostics and safe disconnect handling.\n- Windows USB scan, AOA negotiation, accessory endpoint opening, and input forwarding workflow.
 - No root requirement.
 
 ## Current implementation
@@ -31,7 +31,7 @@ A Windows + Android companion project for using a PC keyboard and mouse with And
 
 ### USB status — important
 
-The repository now includes SetupAPI USB interface enumeration, WinUSB device/interface wrappers, bulk endpoint stream handling, the AOA control-request sequence, and the Android accessory receiver. **The end-to-end Windows-to-phone connection is still not integrated or verified**: the target phone needs a compatible WinUSB driver binding, the host must select the initial device and handle re-enumeration, and the app must connect the discovered accessory stream to the input pipeline. No successful physical USB session has been confirmed on the Samsung Galaxy S25 Ultra.
+The repository now includes SetupAPI USB interface enumeration, WinUSB device/interface wrappers, bulk endpoint stream handling, the AOA control-request sequence, a Windows dashboard flow for USB scan/AOA/accessory opening, Windows input-event forwarding when a transport is active, and an Android accessory receiver with protocol hello. **The end-to-end Windows-to-phone connection is still not integrated or verified**: the target phone needs a compatible WinUSB driver binding, the host must select the initial device and handle re-enumeration, and the app must connect the discovered accessory stream to the input pipeline. No successful physical USB session has been confirmed on the Samsung Galaxy S25 Ultra.
 
 ## Important compatibility notes
 
