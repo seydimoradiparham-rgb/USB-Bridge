@@ -9,7 +9,7 @@ Last updated: 2026-12-18
 - Android pointer-capture toggle, relative mouse diagnostics, and Escape/app-pause release.
 - Android USB accessory scan, connect, disconnect, and attach-intent handling.
 - Android accessory stream receiver with bounded four-byte big-endian length-prefixed JSON frames.
-- Windows WPF diagnostics dashboard with explicit Start/Stop Capture controls.
+- Windows WPF diagnostics dashboard with explicit Start/Stop Capture controls.\n- Windows USB interface scan and selection UI.\n- Windows AOA negotiation action and accessory-mode re-scan workflow.\n- Windows accessory interface validation (18D1:2D00 / 18D1:2D01), bulk endpoint opening, and protocol session startup.\n- Foreground Raw Input forwarding through the active profile to the USB transport when connected.\n- Android-to-Windows protocol hello message and incoming envelope validation.
 - Foreground-only Windows Raw Input capture for keyboard, relative mouse movement, buttons, and wheel.
 - Typed, sequenced Windows input events with monotonic microsecond timestamps.
 - Release-all event emitted when capture stops.
@@ -26,10 +26,10 @@ Last updated: 2026-12-18
 ## Not implemented yet
 
 - Tested WinUSB-compatible driver binding and device-specific USB validation.
-- Windows UI/workflow to select the initial phone, run AOA negotiation, handle re-enumeration, and select the accessory interface.
+- Physical validation of the Windows UI workflow: select initial WinUSB interface, run AOA, rescan after re-enumeration, and select the accessory interface.
 - Wiring the discovered Windows accessory bulk stream into the input event pipeline.
-- Wiring Windows Raw Input events into the live USB transport.
-- End-to-end accessory data exchange with the target phone.
+- Physical end-to-end validation of Windows Raw Input forwarding through the USB transport.
+- End-to-end accessory data exchange with the target phone (the code path is wired; hardware operation remains unverified).
 - Translating received events into input for other Android apps or games.
 - Game-specific compatibility and latency measurements.
 - DeX validation, signed installers, and production releases.
