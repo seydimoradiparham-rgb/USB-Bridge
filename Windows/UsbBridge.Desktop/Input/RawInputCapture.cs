@@ -1,6 +1,7 @@
-using System;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
+using UsbBridge.Desktop.Models;
 
 namespace UsbBridge.Desktop.Input;
 
@@ -12,14 +13,15 @@ public sealed class RawInputCapture : IDisposable
 {
     private const int WmInput = 0x00FF;
     private const uint RidInput = 0x10000003;
-    private const uint RidiInput = 0x10000003;
     private const uint RidevRemove = 0x00000001;
     private const uint RimTypeMouse = 0;
     private const uint RimTypeKeyboard = 1;
     private HwndSource? _source;
     private bool _running;
+    private long _sequence;
 
     public event Action<string>? EventReceived;
+    public event Action<BridgeInputEvent>? InputReceived;
     public bool IsRunning => _running;
 
     public bool Start(IntPtr hwnd)
@@ -46,6 +48,7 @@ public sealed class RawInputCapture : IDisposable
     public void Stop()
     {
         if (!_running) return;
+        Emit(new BridgeInputEvent.ReleaseAll(NextSequence(), NowMicros()));
         _source?.RemoveHook(WindowHook);
         var devices = new[]
         {
@@ -54,7 +57,7 @@ public sealed class RawInputCapture : IDisposable
         };
         RegisterRawInputDevices(devices, (uint)devices.Length, (uint)Marshal.SizeOf<RawInputDevice>());
         _running = false;
-        EventReceived?.Invoke("Capture stopped");
+        EventReceived?.Invoke("Capture stopped · release-all sent");
     }
 
     private IntPtr WindowHook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -86,19 +89,20 @@ public sealed class RawInputCapture : IDisposable
             {
                 var x = Marshal.ReadInt32(data, 12);
                 var y = Marshal.ReadInt32(data, 16);
-                if (x != 0 || y != 0) EventReceived?.Invoke($"MOUSE ΔX {x:+#;-#;0}  ΔY {y:+#;-#;0}");
+                if (x != 0 || y != 0)
+                    Emit(new BridgeInputEvent.MouseMove(NextSequence(), NowMicros(), x, y), $"MOUSE ΔX {x:+#;-#;0}  ΔY {y:+#;-#;0}");
 
                 var flags = (ushort)Marshal.ReadInt16(data, 4);
-                ReportButton(flags, 0x0001, "Left", true);
-                ReportButton(flags, 0x0002, "Left", false);
-                ReportButton(flags, 0x0004, "Right", true);
-                ReportButton(flags, 0x0008, "Right", false);
-                ReportButton(flags, 0x0010, "Middle", true);
-                ReportButton(flags, 0x0020, "Middle", false);
+                ReportButton(flags, 0x0001, 1, "Left", true);
+                ReportButton(flags, 0x0002, 1, "Left", false);
+                ReportButton(flags, 0x0004, 2, "Right", true);
+                ReportButton(flags, 0x0008, 2, "Right", false);
+                ReportButton(flags, 0x0010, 3, "Middle", true);
+                ReportButton(flags, 0x0020, 3, "Middle", false);
                 if ((flags & 0x0400) != 0)
                 {
                     var wheel = Marshal.ReadInt16(data, 6);
-                    EventReceived?.Invoke($"WHEEL {wheel}");
+                    Emit(new BridgeInputEvent.MouseWheel(NextSequence(), NowMicros(), wheel / 120.0), $"WHEEL {wheel}");
                 }
             }
             else if (header.Type == RimTypeKeyboard)
@@ -107,16 +111,27 @@ public sealed class RawInputCapture : IDisposable
                 var message = unchecked((uint)Marshal.ReadInt32(data, 8));
                 var down = message is 0x0100 or 0x0104;
                 var up = message is 0x0101 or 0x0105;
-                if (down || up) EventReceived?.Invoke($"KEY 0x{virtualKey:X2} {(down ? "DOWN" : "UP")}");
+                if (down || up)
+                    Emit(new BridgeInputEvent.Key(NextSequence(), NowMicros(), virtualKey, down), $"KEY 0x{virtualKey:X2} {(down ? "DOWN" : "UP")}");
             }
         }
         finally { Marshal.FreeHGlobal(buffer); }
     }
 
-    private void ReportButton(ushort flags, ushort mask, string name, bool down)
+    private void ReportButton(ushort flags, ushort mask, byte button, string name, bool down)
     {
-        if ((flags & mask) != 0) EventReceived?.Invoke($"MOUSE {name} {(down ? "DOWN" : "UP")}");
+        if ((flags & mask) != 0)
+            Emit(new BridgeInputEvent.MouseButton(NextSequence(), NowMicros(), button, down), $"MOUSE {name} {(down ? "DOWN" : "UP")}");
     }
+
+    private void Emit(BridgeInputEvent inputEvent, string? display = null)
+    {
+        InputReceived?.Invoke(inputEvent);
+        if (display is not null) EventReceived?.Invoke(display);
+    }
+
+    private long NextSequence() => Interlocked.Increment(ref _sequence);
+    private static long NowMicros() => (long)(Stopwatch.GetTimestamp() * (1_000_000.0 / Stopwatch.Frequency));
 
     public void Dispose() => Stop();
 
