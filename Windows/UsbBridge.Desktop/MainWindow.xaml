@@ -96,7 +96,7 @@
       <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <DockPanel>
-          <TextBlock Text="USB ACCESSORY LINK" Foreground="White" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+          <TextBlock Text="USB ACCESSORY / SYSTEM HID LINK" Foreground="White" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
           <TextBlock x:Name="UsbStatus" Text="Not connected · scan USB interfaces to begin" Foreground="#9299AA" FontSize="10" DockPanel.Dock="Right" VerticalAlignment="Center"/>
         </DockPanel>
         <Grid Grid.Row="1" Margin="0,12,0,0">
@@ -104,9 +104,9 @@
           <ComboBox x:Name="UsbDeviceList" MinHeight="34" Background="#10141D" Foreground="White" BorderBrush="#343B4B" Padding="6" DisplayMemberPath="DisplayName"/>
           <Button Grid.Column="1" Content="SCAN USB" Margin="10,0,0,0" Click="ScanUsb_Click"/>
           <Button Grid.Column="2" Content="START AOA" Margin="0" Background="{StaticResource AccentBrush}" Click="StartAoa_Click"/>
-          <Button Grid.Column="3" Content="OPEN ACCESSORY" Margin="10,0,0,0" Click="OpenAccessory_Click"/>
+          <Button Grid.Column="3" Content="ENABLE HID KEYBOARD + MOUSE" Margin="10,0,0,0" Click="OpenAccessory_Click"/>
         </Grid>
-        <TextBlock Grid.Row="2" Text="AOA may require a compatible WinUSB driver. START AOA can make the phone disconnect and re-enumerate; scan again afterward." Foreground="#9299AA" FontSize="10" TextWrapping="Wrap" Margin="0,9,0,0"/>
+        <TextBlock Grid.Row="2" Text="AOA HID requires protocol v2+ and a compatible WinUSB driver. START AOA may make the phone re-enumerate; scan again, then enable HID." Foreground="#9299AA" FontSize="10" TextWrapping="Wrap" Margin="0,9,0,0"/>
       </Grid>
     </Border>
 
@@ -124,7 +124,7 @@
       </Border>
     </DockPanel>
 
-    <TextBlock Grid.Row="9" Text="USB ACCESSORY TRANSPORT  ·  CAPTURE IS FOREGROUND-ONLY"
+    <TextBlock Grid.Row="9" Text="AOA HID KEYBOARD + MOUSE  ·  CAPTURE IS FOREGROUND-ONLY"
                Foreground="#687083" FontSize="10" HorizontalAlignment="Center" Margin="0,16,0,0"/>
   </Grid>
 </Window>
