@@ -1,5 +1,7 @@
 package com.usbbridge.android
 
+import android.content.Intent
+import android.hardware.usb.UsbManager
 import android.os.Bundle
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -71,6 +73,17 @@ class MainActivity : ComponentActivity() {
                     },
                     onClear = { logs.clear(); lastInput = "Waiting for input" })
             }
+        }
+        if (intent?.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED) {
+            accessoryTransport.connect()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED) {
+            accessoryTransport.connect()
         }
     }
 
