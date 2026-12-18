@@ -48,7 +48,12 @@ class UsbAccessoryTransport(
             return false
         }
 
-        val pfd = usbManager.openAccessory(accessory) ?: run {
+        val pfd = try {
+            usbManager.openAccessory(accessory)
+        } catch (error: SecurityException) {
+            onState("USB accessory permission denied · " + (error.message ?: "permission required"))
+            return false
+        } ?: run {
             onState("Android could not open the USB accessory")
             return false
         }
