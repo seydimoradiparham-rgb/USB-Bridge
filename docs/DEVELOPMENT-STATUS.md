@@ -4,34 +4,40 @@ Last updated: 2026-12-18
 
 ## Implemented in repository
 
-- Android Compose diagnostic screen with a dark gaming-oriented visual design.
+- Android Compose diagnostic screen with dark gaming-oriented styling.
 - Android key down/up event log while the app is focused.
-- Android pointer-capture toggle, relative mouse diagnostics, and Escape release.
-- Bounded in-memory Android event history and clear action.
+- Android pointer-capture toggle, relative mouse diagnostics, and Escape/app-pause release.
+- Android USB accessory scan, connect, disconnect, and attach-intent handling.
+- Android accessory stream receiver with bounded four-byte big-endian length-prefixed JSON frames.
 - Windows WPF diagnostics dashboard with explicit Start/Stop Capture controls.
 - Foreground-only Windows Raw Input capture for keyboard, relative mouse movement, buttons, and wheel.
 - Typed, sequenced Windows input events with monotonic microsecond timestamps.
 - Release-all event emitted when capture stops.
-- Protocol v1 envelope encoder for typed input events.
+- Protocol v1 envelope encoder with saved key mapping and mouse sensitivity/inversion support.
 - Bounded length-prefixed UTF-8 JSON stream framing (64 KiB maximum frame).
-- Per-game profile model and validated atomic JSON profile persistence.
+- Bidirectional stream transport session abstraction.
+- AOA 1.x control-request handshake behind an abstract USB control-transfer interface.
+- Per-game profile model, settings UI, validation, and atomic JSON persistence.
 - Version 1 JSON Schema for input event messages.
-- USB transport investigation notes and per-game compatibility test plan.
-- GitHub Actions workflow for Android and Windows builds.
+- AOA implementation notes and per-game compatibility test plan.
+- GitHub Actions workflow for Android and Windows builds, with build artifact upload configured.
 
 ## Not implemented yet
 
-- Windows-to-Android USB transport.
-- Android Open Accessory handshake and accessory-mode data exchange.
-- Streaming encoded events over a live USB connection.
-- Receiving and interpreting bridge events in the Android app.
-- Translation of events into input for other Android apps or games.
+- Concrete Windows USB control-transfer backend and device enumeration.
+- Handling Windows-side phone disconnect/re-enumeration after START_ACCESSORY.
+- Opening and managing Windows accessory bulk endpoints.
+- Wiring Windows Raw Input events into the live USB transport.
+- End-to-end accessory data exchange with the target phone.
+- Translating received events into input for other Android apps or games.
 - Game-specific compatibility and latency measurements.
-- Profile editor UI and profile selection controls.
-- Signed installers or release APK/EXE.
+- DeX validation, signed installers, and production releases.
 
 ## Validation status
 
-The Windows build passed before the latest protocol and profile additions. The Android build previously failed because Java and Kotlin JVM targets differed; both are now configured for JVM 17 and a fresh CI run is pending. The newest changes must pass CI before being considered build-verified. No USB connection or game compatibility has been verified on the target Samsung phone yet.
+- A Windows desktop build passed after the stream framing and profile-persistence layers were added.
+- An Android debug build passed after aligning Java and Kotlin to JVM 17 and replacing an unavailable Material icon.
+- Newer Android accessory integration, profile UI, and AOA handshake changes are awaiting a fresh CI result.
+- No physical USB connection or game compatibility has been verified on the Samsung Galaxy S25 Ultra.
 
-This repository is an active development prototype, not a production-ready bridge.
+This repository remains an active development prototype, not a production-ready bridge.
