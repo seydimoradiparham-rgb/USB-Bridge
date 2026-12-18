@@ -33,6 +33,16 @@ public sealed class WinUsbDeviceSession : IDisposable
         }
     }
 
+    internal void AbortPipe(byte pipeId)
+    {
+        if (_disposed || _interfaceHandle == IntPtr.Zero) return;
+        if (!WinUsbAbortPipe(_interfaceHandle, pipeId))
+        {
+            var error = Marshal.GetLastWin32Error();
+            if (error != 1167) throw new Win32Exception(error, "Could not abort the USB endpoint.");
+        }
+    }
+
     public WinUsbBulkStream OpenBulkStream()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -134,6 +144,10 @@ public sealed class WinUsbDeviceSession : IDisposable
     [DllImport("winusb.dll", EntryPoint = "WinUsb_QueryPipe", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool WinUsbQueryPipe(IntPtr interfaceHandle, byte alternateSetting, byte pipeIndex, out WinUsbPipeInformation pipeInformation);
+
+    [DllImport("winusb.dll", EntryPoint = "WinUsb_AbortPipe", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool WinUsbAbortPipe(IntPtr interfaceHandle, byte pipeId);
 
     [DllImport("winusb.dll", EntryPoint = "WinUsb_Free", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
