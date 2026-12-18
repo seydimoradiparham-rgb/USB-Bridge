@@ -10,23 +10,24 @@ A Windows + Android companion project for using a PC keyboard and mouse with And
 - USB transport with diagnostics and safe disconnect handling.
 - No root requirement.
 
-## Important compatibility note
+## Current implementation
 
-Android exposes standard keyboard and mouse input APIs, including relative mouse motion and pointer capture for apps that implement them. A companion app cannot automatically force every third-party game to accept captured mouse motion or arbitrary touch injection. Compatibility must be tested per game and device; this project will not claim universal Fortnite or game compatibility.
+The Android app now contains a first **local input diagnostics** screen:
 
-## Planned structure
+- Dark gaming-oriented Compose UI.
+- Live key down/up event log while the app has focus.
+- Pointer capture toggle using Android's documented pointer-capture API.
+- Relative mouse delta and mouse-button diagnostics where the Android device and mouse report them.
+- Escape key releases pointer capture.
+- Bounded event log with a clear action.
 
-```text
-USB-Bridge/
-├── Windows/
-│   ├── DesktopApp/
-│   ├── InputEngine/
-│   └── UsbTransport/
-├── Android/
-│   └── app/
-├── Protocol/
-└── docs/
-```
+This is an on-device test bench only. It does **not** yet receive the Windows laptop's built-in keyboard/mouse over USB. The Windows desktop is still a UI prototype, and no APK/EXE release has been built or verified yet.
+
+## Important compatibility and hardware notes
+
+Android exposes standard keyboard/mouse input APIs, including pointer capture for the app that owns focus. A companion app cannot automatically force every third-party game to accept captured mouse motion or arbitrary touch injection. Compatibility must be tested per game and device; universal Fortnite compatibility is not claimed.
+
+A normal Windows laptop USB-A port operates as a USB host and cannot simply pretend to be a USB keyboard/mouse peripheral to the phone. A no-root USB implementation needs a deliberate transport design (for example Android Open Accessory with a suitable Windows-side USB interface, or an external USB HID-capable bridge). The transport must be implemented and tested before the apps can exchange input events.
 
 ## Target test setup
 
@@ -34,13 +35,10 @@ USB-Bridge/
 - Windows 10 laptop
 - USB-A to USB-C data cable
 
-## Development status
-
-Project initialized. Architecture and compatibility research are in progress; no working input bridge has been implemented yet.
-
 ## Principles
 
 - No root access.
 - Clear, opt-in permissions and transparent explanations.
 - Keep keyboard input as a first-class feature alongside mouse input.
 - Prefer documented Android APIs and predictable behavior over fragile workarounds.
+- Do not label UI mockups as working USB connectivity.
