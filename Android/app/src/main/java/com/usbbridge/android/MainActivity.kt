@@ -38,16 +38,16 @@ data class InputLog(val time: String, val label: String, val detail: String)
 class MainActivity : ComponentActivity() {
     private val logs = mutableStateListOf<InputLog>()
     private var pointerCaptured by mutableStateOf(false)
-    private var lastInput by mutableStateOf("Waiting for input")
+    private var lastInput by mutableStateOf("Waiting for input")\n    private var usbStatus by mutableStateOf("No USB accessory connected")\n    private var usbConnected by mutableStateOf(false)\n    private lateinit var accessoryTransport: UsbAccessoryTransport
     private val clock = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(9, 11, 16)
         window.navigationBarColor = android.graphics.Color.rgb(9, 11, 16)
-        setContent {
+        accessoryTransport = UsbAccessoryTransport(this,\n            onState = { state -> runOnUiThread {\n                usbStatus = state\n                usbConnected = state.startsWith("Accessory channel opened")\n                addLog("USB", state)\n            } },\n            onMessage = { message -> runOnUiThread {\n                addLog("USB RX", message.optString("type", "message"))\n            } }\n        )\n        setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Bg, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
-                BridgeHome(logs, pointerCaptured, lastInput,
+                BridgeHome(logs, pointerCaptured, lastInput, usbStatus, usbConnected,\n                    onUsbConnect = { accessoryTransport.connect() },\n                    onUsbDisconnect = { accessoryTransport.close() },
                     onCapture = { enabled ->
                         if (enabled) {
                             window.decorView.requestFocus()
@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onPause() {
+    override fun onDestroy() {\n        if (::accessoryTransport.isInitialized) accessoryTransport.close()\n        super.onDestroy()\n    }\n\n    override fun onPause() {
         if (pointerCaptured) window.decorView.releasePointerCapture()
         super.onPause()
     }
@@ -104,7 +104,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun BridgeHome(logs: List<InputLog>, pointerCaptured: Boolean, lastInput: String, onCapture: (Boolean) -> Unit, onClear: () -> Unit) {
+private fun BridgeHome(logs: List<InputLog>, pointerCaptured: Boolean, lastInput: String, usbStatus: String, usbConnected: Boolean, onUsbConnect: () -> Unit, onUsbDisconnect: () -> Unit, onCapture: (Boolean) -> Unit, onClear: () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = Bg) {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
