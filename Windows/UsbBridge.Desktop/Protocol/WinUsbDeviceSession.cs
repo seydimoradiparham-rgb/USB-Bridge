@@ -22,7 +22,38 @@ public sealed class WinUsbDeviceSession : IDisposable
         ControlChannel = new WinUsbControlChannel(interfaceHandle);
     }
 
-    public WinUsbControlChannel ControlChannel { get; }\n\n    internal IntPtr InterfaceHandle\n    {\n        get\n        {\n            ObjectDisposedException.ThrowIf(_disposed, this);\n            return _interfaceHandle;\n        }\n    }\n\n    public WinUsbBulkStream OpenBulkStream()\n    {\n        ObjectDisposedException.ThrowIf(_disposed, this);\n        if (!WinUsbQueryInterfaceSettings(_interfaceHandle, 0, out var descriptor))\n            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not query the USB interface descriptor.");\n\n        byte? inputPipe = null;\n        byte? outputPipe = null;\n        for (byte index = 0; index < descriptor.EndpointCount; index++)\n        {\n            if (!WinUsbQueryPipe(_interfaceHandle, 0, index, out var pipe))\n                throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not query a USB endpoint.");\n            if (pipe.PipeType != 2) continue;\n            if ((pipe.PipeId & 0x80) != 0) inputPipe ??= pipe.PipeId;\n            else outputPipe ??= pipe.PipeId;\n        }\n\n        if (inputPipe is null || outputPipe is null)\n            throw new NotSupportedException("The selected USB interface does not expose a bulk IN and bulk OUT endpoint.");\n        return new WinUsbBulkStream(this, inputPipe.Value, outputPipe.Value);\n    }
+    public WinUsbControlChannel ControlChannel { get; }
+
+    internal IntPtr InterfaceHandle
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return _interfaceHandle;
+        }
+    }
+
+    public WinUsbBulkStream OpenBulkStream()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (!WinUsbQueryInterfaceSettings(_interfaceHandle, 0, out var descriptor))
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not query the USB interface descriptor.");
+
+        byte? inputPipe = null;
+        byte? outputPipe = null;
+        for (byte index = 0; index < descriptor.EndpointCount; index++)
+        {
+            if (!WinUsbQueryPipe(_interfaceHandle, 0, index, out var pipe))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not query a USB endpoint.");
+            if (pipe.PipeType != 2) continue;
+            if ((pipe.PipeId & 0x80) != 0) inputPipe ??= pipe.PipeId;
+            else outputPipe ??= pipe.PipeId;
+        }
+
+        if (inputPipe is null || outputPipe is null)
+            throw new NotSupportedException("The selected USB interface does not expose a bulk IN and bulk OUT endpoint.");
+        return new WinUsbBulkStream(this, inputPipe.Value, outputPipe.Value);
+    }
 
     public static WinUsbDeviceSession Open(string deviceInterfacePath)
     {
@@ -73,7 +104,38 @@ public sealed class WinUsbDeviceSession : IDisposable
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool WinUsbInitialize(SafeFileHandle deviceHandle, out IntPtr interfaceHandle);
 
-    [StructLayout(LayoutKind.Sequential)]\n    private struct UsbInterfaceDescriptor\n    {\n        public byte Length;\n        public byte DescriptorType;\n        public byte InterfaceNumber;\n        public byte AlternateSetting;\n        public byte EndpointCount;\n        public byte InterfaceClass;\n        public byte InterfaceSubClass;\n        public byte InterfaceProtocol;\n        public byte InterfaceIndex;\n    }\n\n    [StructLayout(LayoutKind.Sequential)]\n    private struct WinUsbPipeInformation\n    {\n        public int PipeType;\n        public byte PipeId;\n        public ushort MaximumPacketSize;\n        public byte Interval;\n    }\n\n    [DllImport("winusb.dll", EntryPoint = "WinUsb_QueryInterfaceSettings", SetLastError = true)]\n    [return: MarshalAs(UnmanagedType.Bool)]\n    private static extern bool WinUsbQueryInterfaceSettings(IntPtr interfaceHandle, byte alternateSetting, out UsbInterfaceDescriptor descriptor);\n\n    [DllImport("winusb.dll", EntryPoint = "WinUsb_QueryPipe", SetLastError = true)]\n    [return: MarshalAs(UnmanagedType.Bool)]\n    private static extern bool WinUsbQueryPipe(IntPtr interfaceHandle, byte alternateSetting, byte pipeIndex, out WinUsbPipeInformation pipeInformation);\n\n    [DllImport("winusb.dll", EntryPoint = "WinUsb_Free", SetLastError = true)]
+    [StructLayout(LayoutKind.Sequential)]
+    private struct UsbInterfaceDescriptor
+    {
+        public byte Length;
+        public byte DescriptorType;
+        public byte InterfaceNumber;
+        public byte AlternateSetting;
+        public byte EndpointCount;
+        public byte InterfaceClass;
+        public byte InterfaceSubClass;
+        public byte InterfaceProtocol;
+        public byte InterfaceIndex;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WinUsbPipeInformation
+    {
+        public int PipeType;
+        public byte PipeId;
+        public ushort MaximumPacketSize;
+        public byte Interval;
+    }
+
+    [DllImport("winusb.dll", EntryPoint = "WinUsb_QueryInterfaceSettings", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool WinUsbQueryInterfaceSettings(IntPtr interfaceHandle, byte alternateSetting, out UsbInterfaceDescriptor descriptor);
+
+    [DllImport("winusb.dll", EntryPoint = "WinUsb_QueryPipe", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool WinUsbQueryPipe(IntPtr interfaceHandle, byte alternateSetting, byte pipeIndex, out WinUsbPipeInformation pipeInformation);
+
+    [DllImport("winusb.dll", EntryPoint = "WinUsb_Free", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool WinUsbFree(IntPtr interfaceHandle);
 }
