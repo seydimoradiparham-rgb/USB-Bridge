@@ -22,6 +22,8 @@ public partial class MainWindow : Window
     private GameProfile _activeProfile = new();
     private WinUsbDeviceSession? _usbSession;
     private StreamInputTransport? _usbTransport;
+    private AoaHidController? _aoaHid;
+    private int _aoaProtocolVersion;
     private int _eventCount;
     private long _controlSequence;
     private bool _disconnecting;
@@ -157,6 +159,7 @@ public partial class MainWindow : Window
                         "USB-BRIDGE-001"));
             });
 
+            _aoaProtocolVersion = result.ProtocolVersion;
             UsbStatus.Text = $"AOA v{result.ProtocolVersion} accepted · phone is re-enumerating · scan again";
             OnInputEvent($"AOA handshake accepted · protocol v{result.ProtocolVersion}");
             MessageBox.Show("The AOA handshake completed. Android should now re-enumerate in accessory mode. Scan USB again and select VID 18D1 / PID 2D00 or 2D01.",
@@ -193,13 +196,10 @@ public partial class MainWindow : Window
             await DisconnectUsbAsync();
             UsbStatus.Text = "Opening Android accessory bulk endpoints…";
             _usbSession = await Task.Run(() => WinUsbDeviceSession.Open(selected.DevicePath));
-            var stream = _usbSession.OpenBulkStream();
-            _usbTransport = new StreamInputTransport(stream);
-            _usbTransport.MessageReceived += OnPhoneMessage;
-            _usbTransport.Closed += OnTransportClosed;
-            _usbTransport.Start();
-            UsbStatus.Text = $"Accessory channel open · {selected.VendorId:X4}:{selected.ProductId:X4}";
-            OnInputEvent("USB accessory channel opened · bidirectional protocol ready");
+            _aoaHid = new AoaHidController(_usbSession.ControlChannel);
+            await _aoaHid.RegisterAsync(_aoaProtocolVersion);
+            UsbStatus.Text = $"AOA HID active · system keyboard + mouse · {selected.VendorId:X4}:{selected.ProductId:X4}";
+            OnInputEvent("AOA HID registered · Android system input is ready for mouse and keyboard");
         }
         catch (Exception ex)
         {
@@ -213,17 +213,17 @@ public partial class MainWindow : Window
 
     private void OnCapturedInput(BridgeInputEvent inputEvent)
     {
-        if (_usbTransport is null) return;
+        if (_aoaHid is null) return;
         _ = SendCapturedInputAsync(inputEvent);
     }
 
     private async Task SendCapturedInputAsync(BridgeInputEvent inputEvent)
     {
-        var transport = _usbTransport;
-        if (transport is null) return;
+        var hid = _aoaHid;
+        if (hid is null) return;
         try
         {
-            await transport.SendInputAsync(inputEvent, _activeProfile);
+            await hid.SendAsync(inputEvent, _activeProfile);
         }
         catch (Exception ex)
         {
@@ -290,6 +290,14 @@ public partial class MainWindow : Window
         _disconnecting = true;
         try
         {
+            var hid = _aoaHid;
+            _aoaHid = null;
+            if (hid is not null)
+            {
+                try { await hid.DisposeAsync(); }
+                catch (Exception ex) { OnInputEvent("AOA HID close warning · " + ex.Message); }
+            }
+
             var transport = _usbTransport;
             _usbTransport = null;
             if (transport is not null)
