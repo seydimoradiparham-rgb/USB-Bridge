@@ -84,16 +84,24 @@ public sealed class AoaHidController : IAsyncDisposable
     {
         await _control.ControlTransferAsync(VendorDeviceOut, RegisterHid, id,
             (ushort)descriptor.Length, Memory<byte>.Empty, cancellationToken).ConfigureAwait(false);
-
-        for (var offset = 0; offset < descriptor.Length; offset += DescriptorChunkSize)
+        try
         {
-            var count = Math.Min(DescriptorChunkSize, descriptor.Length - offset);
-            var chunk = new byte[count];
-            Array.Copy(descriptor, offset, chunk, 0, count);
-            var sent = await _control.ControlTransferAsync(VendorDeviceOut, SetHidReportDescriptor,
-                id, (ushort)offset, chunk, cancellationToken).ConfigureAwait(false);
-            if (sent != count)
-                throw new InvalidOperationException($"AOA HID descriptor transfer incomplete ({sent}/{count}).");
+            for (var offset = 0; offset < descriptor.Length; offset += DescriptorChunkSize)
+            {
+                var count = Math.Min(DescriptorChunkSize, descriptor.Length - offset);
+                var chunk = new byte[count];
+                Array.Copy(descriptor, offset, chunk, 0, count);
+                var sent = await _control.ControlTransferAsync(VendorDeviceOut, SetHidReportDescriptor,
+                    id, (ushort)offset, chunk, cancellationToken).ConfigureAwait(false);
+                if (sent != count)
+                    throw new InvalidOperationException($"AOA HID descriptor transfer incomplete ({sent}/{count}).");
+            }
+        }
+        catch
+        {
+            try { await UnregisterOneAsync(id, CancellationToken.None).ConfigureAwait(false); }
+            catch { }
+            throw;
         }
     }
 
@@ -243,7 +251,7 @@ public sealed class AoaHidController : IAsyncDisposable
         {
             if (_keyboardRegistered)
             {
-                try { await SendReportAsync(KeyboardId, new byte[8], CancellationToken.None).ConfigureAwait(false); }
+                try { await SendReportAsync(KeyboardId, new byte[31], CancellationToken.None).ConfigureAwait(false); }
                 catch { }
             }
             if (_mouseRegistered)
