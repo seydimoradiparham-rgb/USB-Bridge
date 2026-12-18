@@ -128,6 +128,14 @@ class UsbAccessoryTransport(
                 if (!json.has("sequence") || !json.has("timestampMicros") || !json.has("payload")) {
                     throw IOException("Protocol envelope is incomplete")
                 }
+                when (json.optString("type")) {
+                    "ping" -> send(JSONObject()
+                        .put("version", 1)
+                        .put("type", "pong")
+                        .put("sequence", sequence.incrementAndGet())
+                        .put("timestampMicros", SystemClock.elapsedRealtimeNanos() / 1_000L)
+                        .put("payload", JSONObject().put("echoSequence", json.optLong("sequence"))))
+                }
                 onMessage(json)
             }
         } catch (_: EOFException) {
