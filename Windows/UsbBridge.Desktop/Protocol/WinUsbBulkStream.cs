@@ -69,7 +69,12 @@ public sealed class WinUsbBulkStream : Stream
 
     protected override void Dispose(bool disposing)
     {
-        _disposed = true;
+        if (!_disposed)
+        {
+            _disposed = true;
+            try { _session.AbortPipe(_inputPipe); } catch { /* Device may already be unplugged. */ }
+            try { _session.AbortPipe(_outputPipe); } catch { /* Device may already be unplugged. */ }
+        }
         base.Dispose(disposing);
     }
 
