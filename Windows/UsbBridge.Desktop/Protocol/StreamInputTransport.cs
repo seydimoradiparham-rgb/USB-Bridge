@@ -37,9 +37,9 @@ public sealed class StreamInputTransport : IAsyncDisposable
         _receiveTask = Task.Run(ReceiveLoopAsync);
     }
 
-    public async ValueTask SendInputAsync(BridgeInputEvent inputEvent, CancellationToken cancellationToken = default)
+    public async ValueTask SendInputAsync(BridgeInputEvent inputEvent, GameProfile? profile = null, CancellationToken cancellationToken = default)
     {
-        var envelope = InputEventEncoder.Encode(inputEvent);
+        var envelope = InputEventEncoder.Encode(inputEvent, profile);
         await SendAsync(envelope, cancellationToken).ConfigureAwait(false);
     }
 
