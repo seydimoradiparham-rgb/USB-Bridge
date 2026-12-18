@@ -73,7 +73,7 @@
       <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
         <TextBlock Text="LIVE EVENT LOG" Foreground="White" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
         <TextBlock x:Name="EventCount" Text="  0 EVENTS" Foreground="#9299AA" FontSize="10" VerticalAlignment="Center" Margin="10,0,0,0"/>
-        <Button Content="CLEAR LOG" Padding="12,6" Margin="Auto,0,0,0" Click="ClearLog_Click"/>
+        <Button Content="CLEAR LOG" Padding="12,6" Margin="0" HorizontalAlignment="Right" Click="ClearLog_Click"/>
       </StackPanel>
       <Border Background="#10141D" CornerRadius="14" Padding="14">
         <TextBox x:Name="EventLog" Background="Transparent" Foreground="#C9D2E3"
