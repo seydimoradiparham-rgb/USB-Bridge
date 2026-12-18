@@ -23,7 +23,7 @@ A Windows + Android companion project for using a PC keyboard and mouse with And
 
 ### Android companion
 
-- Dark Compose diagnostics UI with keyboard and relative mouse tests.
+- Dark Compose companion UI with a live remote-input test surface.\n- Received Windows mouse movement updates an on-screen cursor; mouse buttons update button state.\n- Received keyboard events update pressed-key state and a text preview (letters, digits, space, backspace, enter).\n- These actions execute only inside the companion app test surface; they are not system-wide input injection.
 - Pointer capture toggle; Escape and app pause release pointer capture.
 - USB accessory scan/connect/disconnect controls.
 - Android Open Accessory stream receiver for length-prefixed UTF-8 JSON messages.
@@ -31,7 +31,7 @@ A Windows + Android companion project for using a PC keyboard and mouse with And
 
 ### USB status — important
 
-The repository now includes SetupAPI USB interface enumeration, WinUSB device/interface wrappers, bulk endpoint stream handling, the AOA control-request sequence, a Windows dashboard flow for USB scan/AOA/accessory opening, Windows input-event forwarding when a transport is active, and an Android accessory receiver with protocol hello. **The end-to-end Windows-to-phone connection is still not integrated or verified**: the target phone needs a compatible WinUSB driver binding, the host must select the initial device and handle re-enumeration, and the app must connect the discovered accessory stream to the input pipeline. No successful physical USB session has been confirmed on the Samsung Galaxy S25 Ultra.
+The repository now includes SetupAPI USB interface enumeration, WinUSB device/interface wrappers, bulk endpoint stream handling, the AOA control-request sequence, a Windows dashboard flow for USB scan/AOA/accessory opening, Windows input-event forwarding when a transport is active, and an Android accessory receiver with protocol hello. **Physical end-to-end USB operation is not yet verified.** The code paths now include Windows accessory transport and Android-side processing of received events in the companion app test surface, but the target phone still needs a compatible WinUSB driver binding and a successful AOA re-enumeration/accessory session. No successful physical USB session has been confirmed on the Samsung Galaxy S25 Ultra.
 
 ## Important compatibility notes
 
