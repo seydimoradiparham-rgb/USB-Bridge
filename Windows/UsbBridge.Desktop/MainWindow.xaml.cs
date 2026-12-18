@@ -1,23 +1,68 @@
 using System;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
-using UsbBridge.Desktop.Input;\nusing UsbBridge.Desktop.Models;\nusing UsbBridge.Desktop.Profiles;
+using UsbBridge.Desktop.Input;
+using UsbBridge.Desktop.Models;
+using UsbBridge.Desktop.Profiles;
 
 namespace UsbBridge.Desktop;
 
 public partial class MainWindow : Window
 {
-    private readonly RawInputCapture _capture = new();\n    private readonly GameProfileStore _profileStore = new();\n    private GameProfile _activeProfile = new();
+    private readonly RawInputCapture _capture = new();
+    private readonly GameProfileStore _profileStore = new();
+    private GameProfile _activeProfile = new();
     private int _eventCount;
 
     public MainWindow()
     {
         InitializeComponent();
         _capture.EventReceived += OnInputEvent;
-        Closed += (_, _) => _capture.Dispose();\n        Loaded += async (_, _) => await LoadProfileAsync();
+        Closed += (_, _) => _capture.Dispose();
+        Loaded += async (_, _) => await LoadProfileAsync();
     }
 
-    private async Task LoadProfileAsync()\n    {\n        try\n        {\n            var profiles = await _profileStore.LoadAsync();\n            _activeProfile = profiles[0];\n            ProfileName.Text = _activeProfile.Name;\n            SensitivityX.Value = _activeProfile.MouseSensitivityX;\n            SensitivityY.Value = _activeProfile.MouseSensitivityY;\n            InvertY.IsChecked = _activeProfile.InvertMouseY;\n        }\n        catch (Exception ex)\n        {\n            MessageBox.Show($"Could not load game profile: {ex.Message}", "USB Bridge", MessageBoxButton.OK, MessageBoxImage.Warning);\n        }\n    }\n\n    private async void SaveProfile_Click(object sender, RoutedEventArgs e)\n    {\n        try\n        {\n            _activeProfile = _activeProfile with\n            {\n                Name = string.IsNullOrWhiteSpace(ProfileName.Text) ? "Default" : ProfileName.Text.Trim(),\n                MouseSensitivityX = SensitivityX.Value,\n                MouseSensitivityY = SensitivityY.Value,\n                InvertMouseY = InvertY.IsChecked == true\n            };\n            await _profileStore.SaveAsync(new[] { _activeProfile });\n            CaptureDescription.Text = $"Profile saved · {_activeProfile.Name}";\n        }\n        catch (Exception ex)\n        {\n            MessageBox.Show($"Could not save profile: {ex.Message}", "USB Bridge", MessageBoxButton.OK, MessageBoxImage.Error);\n        }\n    }\n\n    private void StartCapture_Click(object sender, RoutedEventArgs e)
+    private async Task LoadProfileAsync()
+    {
+        try
+        {
+            var profiles = await _profileStore.LoadAsync();
+            _activeProfile = profiles[0];
+            ProfileName.Text = _activeProfile.Name;
+            SensitivityX.Value = _activeProfile.MouseSensitivityX;
+            SensitivityY.Value = _activeProfile.MouseSensitivityY;
+            InvertY.IsChecked = _activeProfile.InvertMouseY;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not load game profile: {ex.Message}", "USB Bridge",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void SaveProfile_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            _activeProfile = _activeProfile with
+            {
+                Name = string.IsNullOrWhiteSpace(ProfileName.Text) ? "Default" : ProfileName.Text.Trim(),
+                MouseSensitivityX = SensitivityX.Value,
+                MouseSensitivityY = SensitivityY.Value,
+                InvertMouseY = InvertY.IsChecked == true
+            };
+            await _profileStore.SaveAsync(new[] { _activeProfile });
+            CaptureDescription.Text = $"Profile saved · {_activeProfile.Name}";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not save profile: {ex.Message}", "USB Bridge",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void StartCapture_Click(object sender, RoutedEventArgs e)
     {
         var hwnd = new WindowInteropHelper(this).Handle;
         if (!_capture.Start(hwnd))
@@ -51,14 +96,19 @@ public partial class MainWindow : Window
 
     private void OnInputEvent(string value)
     {
-        Dispatcher.BeginInvoke(() =>
+        Dispatcher.BeginInvoke(new Action(() =>
         {
             EventLog.AppendText($"[{DateTime.Now:HH:mm:ss.fff}] {value}{Environment.NewLine}");
-            if (EventLog.LineCount > 300) EventLog.Text = EventLog.Text[(EventLog.Text.IndexOf(Environment.NewLine, StringComparison.Ordinal) + Environment.NewLine.Length)..];
+            if (EventLog.LineCount > 300)
+            {
+                var firstLineEnd = EventLog.Text.IndexOf(Environment.NewLine, StringComparison.Ordinal);
+                if (firstLineEnd >= 0)
+                    EventLog.Text = EventLog.Text[(firstLineEnd + Environment.NewLine.Length)..];
+            }
             EventLog.ScrollToEnd();
             _eventCount++;
             EventCount.Text = $"  {_eventCount:N0} EVENTS";
-        });
+        }));
     }
 
     private void ClearLog_Click(object sender, RoutedEventArgs e)
