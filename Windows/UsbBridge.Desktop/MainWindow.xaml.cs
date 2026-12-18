@@ -167,11 +167,13 @@ public partial class MainWindow : Window
         BridgeStatus.Text = "در حال شناسایی گوشی و آماده‌سازی اتصال USB…";
         try
         {
-            await ScanUsbDevicesAsync();
-            var candidates = (UsbDeviceList.ItemsSource as IReadOnlyList<UsbInterfacePath>)?
+            // AOA negotiation must use Samsung's WinUSB ADB interface only.
+            // The generic USB device interface is not necessarily WinUSB-backed and
+            // can mask the real handshake error with WinUsb_Initialize failures.
+            var hostInterfaces = await Task.Run(() => WinUsbDeviceEnumerator.EnumeratePresentUsbInterfaces(includeGenericUsbInterfaces: false));
+            var candidates = hostInterfaces
                 .Where(d => d.VendorId == 0x04E8 && d.ProductId != AoaHandshake.AccessoryProductId &&
-                            d.ProductId != AoaHandshake.AccessoryAdbProductId).ToList()
-                ?? new List<UsbInterfacePath>();
+                            d.ProductId != AoaHandshake.AccessoryAdbProductId).ToList();
             if (candidates.Count == 0)
                 throw new InvalidOperationException("گوشی سامسونگ پیدا نشد. کابل دیتا را وصل کن و قفل گوشی را باز نگه دار.");
 
@@ -203,7 +205,7 @@ public partial class MainWindow : Window
             for (var attempt = 0; attempt < 15 && accessory is null; attempt++)
             {
                 await Task.Delay(700);
-                var devices = await Task.Run(WinUsbDeviceEnumerator.EnumeratePresentUsbInterfaces);
+                var devices = await Task.Run(() => WinUsbDeviceEnumerator.EnumeratePresentUsbInterfaces());
                 accessory = devices.FirstOrDefault(d => d.VendorId == AoaHandshake.GoogleVendorId &&
                     d.ProductId is AoaHandshake.AccessoryProductId or AoaHandshake.AccessoryAdbProductId);
             }
@@ -250,7 +252,7 @@ public partial class MainWindow : Window
         try
         {
             UsbStatus.Text = "Scanning connected USB interfaces…";
-            var devices = await Task.Run(WinUsbDeviceEnumerator.EnumeratePresentUsbInterfaces);
+            var devices = await Task.Run(() => WinUsbDeviceEnumerator.EnumeratePresentUsbInterfaces());
             UsbDeviceList.ItemsSource = devices;
             if (devices.Count > 0) UsbDeviceList.SelectedIndex = 0;
             UsbStatus.Text = devices.Count == 0

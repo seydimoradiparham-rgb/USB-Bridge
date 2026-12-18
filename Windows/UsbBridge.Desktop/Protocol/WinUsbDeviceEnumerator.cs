@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
@@ -11,77 +12,93 @@ public sealed record UsbInterfacePath(string DevicePath, ushort? VendorId, ushor
 }
 
 /// <summary>
-/// Enumerates present USB device interface paths. A returned path is not proof
-/// that WinUSB is bound; WinUsbDeviceSession.Open performs that validation.
+/// Enumerates WinUSB interface paths for both the Samsung ADB interface and
+/// generic WinUSB-bound USB devices. The generic GUID is needed because the
+/// phone changes USB identity after AOA negotiation.
 /// </summary>
 public static class WinUsbDeviceEnumerator
 {
-    // Samsung ADB WinUSB interface GUID registered by oem71.inf (DeviceInterfaceGUIDs).
-    // The generic USB device GUID also returns composite/MTP/modem paths,
-    // which are not WinUSB interfaces and cause WinUsb_Initialize to fail.
-    private static readonly Guid UsbDeviceInterface = new("F72FE0D4-CBCB-407D-8814-9ED673D0DD6B");
+    private static readonly Guid[] InterfaceGuids =
+    {
+        new("F72FE0D4-CBCB-407D-8814-9ED673D0DD6B"), // Samsung ADB WinUSB
+        new("A5DCBF10-6530-11D2-901F-00C04FB951ED")  // generic USB device interface
+    };
+
     private const uint DigcfPresent = 0x00000002;
     private const uint DigcfDeviceInterface = 0x00000010;
     private static readonly Regex VidPidPattern = new(
         @"VID_([0-9A-F]{4})&PID_([0-9A-F]{4})",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    public static IReadOnlyList<UsbInterfacePath> EnumeratePresentUsbInterfaces()
+    public static IReadOnlyList<UsbInterfacePath> EnumeratePresentUsbInterfaces(bool includeGenericUsbInterfaces = true)
     {
-        var result = new List<UsbInterfacePath>();
-        var classGuid = UsbDeviceInterface;
-        var infoSet = SetupDiGetClassDevs(ref classGuid, IntPtr.Zero, IntPtr.Zero,
-            DigcfPresent | DigcfDeviceInterface);
-        if (infoSet == new IntPtr(-1))
-            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(),
-                "Could not enumerate USB device interfaces.");
-
-        try
+        var result = new Dictionary<string, UsbInterfacePath>(StringComparer.OrdinalIgnoreCase);
+        var interfaceGuids = includeGenericUsbInterfaces ? InterfaceGuids : new[] { InterfaceGuids[0] };
+        foreach (var interfaceGuidValue in interfaceGuids)
         {
-            for (uint index = 0; ; index++)
+            var interfaceGuid = interfaceGuidValue;
+            var infoSet = SetupDiGetClassDevs(ref interfaceGuid, IntPtr.Zero, IntPtr.Zero,
+                DigcfPresent | DigcfDeviceInterface);
+            if (infoSet == new IntPtr(-1))
             {
-                var interfaceData = new DeviceInterfaceData { Size = Marshal.SizeOf<DeviceInterfaceData>() };
-                var interfaceGuid = UsbDeviceInterface;
-                if (!SetupDiEnumDeviceInterfaces(infoSet, IntPtr.Zero, ref interfaceGuid, index, ref interfaceData))
-                    break;
+                var error = Marshal.GetLastWin32Error();
+                if (error == 0x00000005) continue; // Access denied for this interface class.
+                throw new Win32Exception(error, $"Could not enumerate USB interface class {interfaceGuidValue}.");
+            }
 
-                _ = SetupDiGetDeviceInterfaceDetail(infoSet, ref interfaceData, IntPtr.Zero, 0,
-                    out var requiredSize, IntPtr.Zero);
-                if (requiredSize == 0) continue;
-
-                var detailBuffer = Marshal.AllocHGlobal((int)requiredSize);
-                try
+            try
+            {
+                for (uint index = 0; ; index++)
                 {
-                    Marshal.WriteInt32(detailBuffer, IntPtr.Size == 8 ? 8 : 6);
-                    if (!SetupDiGetDeviceInterfaceDetail(infoSet, ref interfaceData, detailBuffer,
-                            requiredSize, out _, IntPtr.Zero))
-                        continue;
-
-                    var path = Marshal.PtrToStringUni(IntPtr.Add(detailBuffer, 4));
-                    if (string.IsNullOrWhiteSpace(path)) continue;
-
-                    ushort? vid = null;
-                    ushort? pid = null;
-                    var match = VidPidPattern.Match(path);
-                    if (match.Success)
+                    var interfaceData = new DeviceInterfaceData { Size = Marshal.SizeOf<DeviceInterfaceData>() };
+                    var currentGuid = interfaceGuidValue;
+                    if (!SetupDiEnumDeviceInterfaces(infoSet, IntPtr.Zero, ref currentGuid, index, ref interfaceData))
                     {
-                        vid = Convert.ToUInt16(match.Groups[1].Value, 16);
-                        pid = Convert.ToUInt16(match.Groups[2].Value, 16);
+                        var error = Marshal.GetLastWin32Error();
+                        if (error != 0x00000103) // ERROR_NO_MORE_ITEMS
+                            throw new Win32Exception(error, "USB interface enumeration failed.");
+                        break;
                     }
-                    result.Add(new UsbInterfacePath(path, vid, pid));
-                }
-                finally
-                {
-                    Marshal.FreeHGlobal(detailBuffer);
+
+                    _ = SetupDiGetDeviceInterfaceDetail(infoSet, ref interfaceData, IntPtr.Zero, 0,
+                        out var requiredSize, IntPtr.Zero);
+                    if (requiredSize < 6) continue;
+
+                    var detailBuffer = Marshal.AllocHGlobal((int)requiredSize);
+                    try
+                    {
+                        Marshal.WriteInt32(detailBuffer, IntPtr.Size == 8 ? 8 : 6);
+                        if (!SetupDiGetDeviceInterfaceDetail(infoSet, ref interfaceData, detailBuffer,
+                                requiredSize, out _, IntPtr.Zero))
+                            continue;
+
+                        var devicePath = Marshal.PtrToStringUni(IntPtr.Add(detailBuffer, 4));
+                        if (string.IsNullOrWhiteSpace(devicePath) || result.ContainsKey(devicePath)) continue;
+
+                        ushort? vid = null;
+                        ushort? pid = null;
+                        var match = VidPidPattern.Match(devicePath);
+                        if (match.Success)
+                        {
+                            vid = Convert.ToUInt16(match.Groups[1].Value, 16);
+                            pid = Convert.ToUInt16(match.Groups[2].Value, 16);
+                        }
+
+                        result.Add(devicePath, new UsbInterfacePath(devicePath, vid, pid));
+                    }
+                    finally
+                    {
+                        Marshal.FreeHGlobal(detailBuffer);
+                    }
                 }
             }
-        }
-        finally
-        {
-            SetupDiDestroyDeviceInfoList(infoSet);
+            finally
+            {
+                SetupDiDestroyDeviceInfoList(infoSet);
+            }
         }
 
-        return result;
+        return new List<UsbInterfacePath>(result.Values);
     }
 
     [StructLayout(LayoutKind.Sequential)]
