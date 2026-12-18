@@ -138,7 +138,7 @@ private fun BridgeHome(logs: List<InputLog>, pointerCaptured: Boolean, lastInput
                         }
                     }
                     Button(onClick = { onCapture(!pointerCaptured) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(13.dp), colors = ButtonDefaults.buttonColors(containerColor = if (pointerCaptured) Color(0xFF343B4B) else Accent)) {
-                        Icon(if (pointerCaptured) Icons.Default.MouseOff else Icons.Default.GpsFixed, null)
+                        Icon(if (pointerCaptured) Icons.Default.Mouse else Icons.Default.GpsFixed, null)
                         Spacer(Modifier.width(8.dp))
                         Text(if (pointerCaptured) "RELEASE MOUSE" else "CAPTURE MOUSE")
                     }
