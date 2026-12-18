@@ -1,48 +1,59 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/seydimoradiparham-rgb/USB-Bridge/blob/main/Protocol/input-event.schema.json",
-  "title": "USB Bridge input event",
-  "description": "Versioned JSON representation used for protocol development and diagnostics. Production transport may use a compact binary encoding with the same fields.",
+  "title": "USB Bridge protocol v1 envelope",
+  "description": "Length-prefixed UTF-8 JSON envelope exchanged between the desktop host and Android companion.",
   "type": "object",
-  "required": ["version", "sequence", "type"],
+  "required": ["version", "type", "sequence", "timestampMicros", "payload"],
   "properties": {
     "version": { "type": "integer", "const": 1 },
-    "sequence": { "type": "integer", "minimum": 0 },
     "type": {
       "type": "string",
       "enum": ["hello", "ping", "pong", "key", "mouse_move", "mouse_button", "mouse_wheel", "release_all", "error"]
     },
+    "sequence": { "type": "integer", "minimum": 0 },
     "timestampMicros": { "type": "integer", "minimum": 0 },
-    "key": {
-      "type": "object",
-      "required": ["code", "down"],
-      "properties": {
-        "code": { "type": "integer", "minimum": 0, "maximum": 65535 },
-        "down": { "type": "boolean" },
-        "modifiers": { "type": "integer", "minimum": 0, "maximum": 255 }
-      },
-      "additionalProperties": false
-    },
-    "motion": {
-      "type": "object",
-      "required": ["dx", "dy"],
-      "properties": {
-        "dx": { "type": "number" },
-        "dy": { "type": "number" }
-      },
-      "additionalProperties": false
-    },
-    "button": {
-      "type": "object",
-      "required": ["button", "down"],
-      "properties": {
-        "button": { "type": "integer", "minimum": 1, "maximum": 5 },
-        "down": { "type": "boolean" }
-      },
-      "additionalProperties": false
-    },
-    "wheel": { "type": "number" },
-    "message": { "type": "string", "maxLength": 256 }
+    "payload": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["code", "key", "isDown", "modifiers"],
+          "properties": {
+            "code": { "type": "integer", "minimum": 0, "maximum": 65535 },
+            "key": { "type": "string", "maxLength": 32 },
+            "action": { "type": ["string", "null"], "maxLength": 64 },
+            "isDown": { "type": "boolean" },
+            "modifiers": { "type": "integer", "minimum": 0, "maximum": 255 }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["deltaX", "deltaY"],
+          "properties": {
+            "deltaX": { "type": "number" },
+            "deltaY": { "type": "number" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["button", "isDown"],
+          "properties": {
+            "button": { "type": "integer", "minimum": 1, "maximum": 5 },
+            "isDown": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["delta"],
+          "properties": { "delta": { "type": "number" } },
+          "additionalProperties": false
+        },
+        { "type": "object", "maxProperties": 0 }
+      ]
+    }
   },
   "additionalProperties": false
 }
