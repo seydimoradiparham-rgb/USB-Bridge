@@ -8,7 +8,7 @@
  <Grid Margin="30">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="22"/><RowDefinition Height="Auto"/><RowDefinition Height="18"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <DockPanel>
-   <StackPanel><TextBlock Text="USB BRIDGE" FontSize="26" FontWeight="Bold" LetterSpacing="2"/><TextBlock Text="ANDROID DISPLAY + INPUT" Foreground="#858CA0" FontSize="11" Margin="1,5,0,0"/></StackPanel>
+   <StackPanel><TextBlock Text="USB BRIDGE" FontSize="26" FontWeight="Bold"/><TextBlock Text="ANDROID DISPLAY + INPUT" Foreground="#858CA0" FontSize="11" Margin="1,5,0,0"/></StackPanel>
    <Border DockPanel.Dock="Right" Background="#191D29" CornerRadius="16" Padding="13,8" VerticalAlignment="Center"><TextBlock x:Name="StatusBadge" Text="● NOT CONNECTED" Foreground="#F2BD72" FontSize="11" FontWeight="SemiBold"/></Border>
   </DockPanel>
   <Border Grid.Row="2" Background="#151925" CornerRadius="20" Padding="24">
