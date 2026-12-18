@@ -31,7 +31,7 @@ A Windows + Android companion project for using a PC keyboard and mouse with And
 
 ### USB status — important
 
-The AOA control-request sequence is implemented behind a USB control-transfer interface, and the Android side can open an accessory after the phone has entered accessory mode. **The concrete Windows USB backend is not implemented yet**, so the laptop and phone do not yet establish an end-to-end USB session. The Android receiver and Windows handshake layer have not yet been validated on the Samsung Galaxy S25 Ultra.
+The repository now includes SetupAPI USB interface enumeration, WinUSB device/interface wrappers, bulk endpoint stream handling, the AOA control-request sequence, and the Android accessory receiver. **The end-to-end Windows-to-phone connection is still not integrated or verified**: the target phone needs a compatible WinUSB driver binding, the host must select the initial device and handle re-enumeration, and the app must connect the discovered accessory stream to the input pipeline. No successful physical USB session has been confirmed on the Samsung Galaxy S25 Ultra.
 
 ## Important compatibility notes
 
