@@ -94,7 +94,7 @@ public sealed class RawInputCapture : IDisposable
                 var x = Marshal.ReadInt32(data, 12);
                 var y = Marshal.ReadInt32(data, 16);
                 if (x != 0 || y != 0)
-                    Emit(new BridgeInputEvent.MouseMove(NextSequence(), NowMicros(), x, y), $"MOUSE ΔX {x:+#;-#;0}  ΔY {y:+#;-#;0}");
+                    Emit(new BridgeInputEvent.MouseMove(NextSequence(), NowMicros(), x, y));
 
                 var flags = (ushort)Marshal.ReadInt16(data, 4);
                 ReportButton(flags, 0x0001, 1, "Left", true);
